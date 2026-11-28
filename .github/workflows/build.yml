@@ -9,7 +9,7 @@ on:
 
 jobs:
   build:
-    name: Build and Sign APK and AAB
+    name: Build and Sign Release APK
     runs-on: ubuntu-latest
 
     steps:
@@ -26,28 +26,16 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
-      - name: Build Release APK and AAB
-        run: ./gradlew assembleRelease bundleRelease
+      - name: Build Release APK
+        run: ./gradlew assembleRelease
 
       - name: Sign Release APK
         uses: r0adkll/sign-android-release@v1
         id: sign_apk
         env:
-          BUILD_TOOLS_VERSION: '34.0.0'
+          BUILD_TOOLS_VERSION: '35.0.0'
         with:
           releaseDirectory: app/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: ${{ secrets.ALIAS }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-
-      - name: Sign Release AAB
-        uses: r0adkll/sign-android-release@v1
-        id: sign_aab
-        env:
-          BUILD_TOOLS_VERSION: '34.0.0'
-        with:
-          releaseDirectory: app/build/outputs/bundle/release
           signingKeyBase64: ${{ secrets.SIGNING_KEY }}
           alias: ${{ secrets.ALIAS }}
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
@@ -58,9 +46,3 @@ jobs:
         with:
           name: app-release-signed-apk
           path: ${{ steps.sign_apk.outputs.signedReleaseFile }}
-
-      - name: Upload Signed AAB
-        uses: actions/upload-artifact@v4
-        with:
-          name: app-release-signed-aab
-          path: ${{ steps.sign_aab.outputs.signedReleaseFile }}

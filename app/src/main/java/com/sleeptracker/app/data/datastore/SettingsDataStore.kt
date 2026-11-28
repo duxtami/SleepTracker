@@ -31,16 +31,11 @@ data class AppSettings(
     val bedtimeReminderMinute: Int = 30,
     val startDelayMinutes: Int = 0,
     val showAwakeDuration: Boolean = false,
-    val useApplicationFont: Boolean = false,
+    val useApplicationFont: Boolean = true,
     val smartAnalyzeThresholdMinutes: Int = 5,
-    // Google Sans Flex variation-axis values (wght/wdth/ROND). These default to the font's own
-    // real, font-defined maximums (read from its fvar table: wght tops out at 1000, wdth at 151,
-    // ROND at 100) so that the very first time a user flips "Use Application Font" on - before
-    // any of these keys have ever been written to DataStore - they land on that maxed-out preset
-    // exactly as specced, with no separate "is this the first time" flag needed.
-    val fontWeightAxis: Float = 1000f,
-    val fontWidthAxis: Float = 151f,
-    val fontRoundnessAxis: Float = 100f
+    val fontWeightAxis: Float = 450f,
+    val fontWidthAxis: Float = 100f,
+    val fontRoundnessAxis: Float = 75f
 ) {
     /**
      * The user's expected nightly sleep duration, in minutes - the single source of truth for
@@ -100,11 +95,11 @@ class SettingsRepository(private val context: Context) {
             bedtimeReminderMinute = prefs[Keys.BEDTIME_REMINDER_MINUTE] ?: 30,
             startDelayMinutes = prefs[Keys.START_DELAY_MINUTES] ?: 0,
             showAwakeDuration = prefs[Keys.SHOW_AWAKE_DURATION] ?: false,
-            useApplicationFont = prefs[Keys.USE_APPLICATION_FONT] ?: false,
+            useApplicationFont = prefs[Keys.USE_APPLICATION_FONT] ?: true,
             smartAnalyzeThresholdMinutes = prefs[Keys.SMART_ANALYZE_THRESHOLD_MINUTES] ?: 5,
-            fontWeightAxis = prefs[Keys.FONT_WEIGHT_AXIS] ?: 1000f,
-            fontWidthAxis = prefs[Keys.FONT_WIDTH_AXIS] ?: 151f,
-            fontRoundnessAxis = prefs[Keys.FONT_ROUNDNESS_AXIS] ?: 100f
+            fontWeightAxis = prefs[Keys.FONT_WEIGHT_AXIS] ?: 450f,
+            fontWidthAxis = prefs[Keys.FONT_WIDTH_AXIS] ?: 100f,
+            fontRoundnessAxis = prefs[Keys.FONT_ROUNDNESS_AXIS] ?: 75f
         )
     }
 

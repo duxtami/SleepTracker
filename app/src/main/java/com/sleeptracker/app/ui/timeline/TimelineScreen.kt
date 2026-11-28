@@ -1,3 +1,5 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalFoundationApi::class)
+
 package com.sleeptracker.app.ui.timeline
 
 import androidx.compose.animation.AnimatedVisibility
@@ -16,6 +18,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -23,8 +26,11 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CheckCircle
@@ -34,30 +40,32 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.RadioButtonUnchecked
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
@@ -71,36 +79,41 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.sleeptracker.app.data.datastore.START_DELAY_OPTIONS_MINUTES
 import com.sleeptracker.app.data.model.Mood
 import com.sleeptracker.app.data.model.SleepSession
+import com.sleeptracker.app.ui.components.CookieBadgeShape
 import com.sleeptracker.app.ui.components.DateTimeFieldRow
+import com.sleeptracker.app.ui.components.ExpressiveIconBadge
 import com.sleeptracker.app.ui.components.ExpressiveSnackbarHost
 import com.sleeptracker.app.ui.navigation.LocalBottomBarSpace
 import com.sleeptracker.app.ui.navigation.LocalNavBarWidth
-
+import com.sleeptracker.app.ui.theme.GroupedItemShapes
 import com.sleeptracker.app.util.BedtimeDetector
 import com.sleeptracker.app.util.TimeUtils
 import kotlinx.coroutines.launch
 import java.time.ZoneId
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 fun TimelineScreen(
     viewModel: TimelineViewModel,
     onOpenDetails: (Long) -> Unit,
+    onOpenSettings: () -> Unit = {},
     modifier: Modifier = Modifier,
     addRequestTrigger: Int = 0
 ) {
@@ -113,11 +126,8 @@ fun TimelineScreen(
     val expandedMonths = remember { mutableStateOf(setOf(TimeUtils.monthKey(System.currentTimeMillis()))) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
+    var searchExpanded by remember { mutableStateOf(false) }
 
-    // Lets the floating nav bar's trailing "+" button (only shown while this tab is active) open
-    // the same Add sheet as the FAB below, without this screen needing to know anything about
-    // the nav bar itself. Guarded so the initial default value of 0 never opens the sheet on
-    // first composition - only a genuine increment from outside does.
     var lastHandledAddTrigger by remember { mutableStateOf(addRequestTrigger) }
     LaunchedEffect(addRequestTrigger) {
         if (addRequestTrigger != lastHandledAddTrigger) {
@@ -150,80 +160,76 @@ fun TimelineScreen(
 
     val bottomBarSpace = LocalBottomBarSpace.current
     val navBarWidth = LocalNavBarWidth.current
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val totalCount = state.groups.sumOf { it.sessions.size }
 
-    // The FAB and Snackbar are deliberately placed here, in this Box, rather than through
-    // Scaffold's own `floatingActionButton`/`snackbarHost` slots. Scaffold has real built-in
-    // logic that automatically raises a Snackbar above a FAB it's hosting - but that logic
-    // measures the FAB slot's own placed size, and a `Modifier.padding(bottom = bottomBarSpace)`
-    // on the FAB (needed so it clears FloatingNavBar, which sits outside every screen's
-    // Scaffold entirely) inflates that measured size by the same amount. The two clearances
-    // then stack on top of each other - Scaffold's automatic FAB-avoidance offset PLUS this
-    // screen's own manual nav-bar clearance - and the Snackbar ends up floating far higher than
-    // intended. Placing both directly in this Box instead means their spacing above the nav bar
-    // is set exactly once, in exactly one place, with nothing implicit stacking on top of it.
     Box(modifier = modifier.fillMaxSize()) {
-        Scaffold { padding ->
-        Column(modifier = Modifier.fillMaxSize().padding(top = padding.calculateTopPadding())) {
-            var searchExpanded by remember { mutableStateOf(false) }
-            val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
-            val focusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
-
-            if (selectionMode) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    IconButton(onClick = { exitSelectionMode() }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Cancel selection")
-                    }
-                    Text(
-                        "${selectedIds.size} selected",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                    IconButton(onClick = {
-                        val toDelete = state.groups.flatMap { it.sessions }.filter { selectedIds.contains(it.id) }
-                        deleteWithUndo(toDelete)
-                        exitSelectionMode()
-                    }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Delete selected")
-                    }
-                }
-            } else {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 20.dp, vertical = 8.dp)
-                        .height(64.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = !searchExpanded,
-                        enter = fadeIn() + androidx.compose.animation.expandHorizontally(expandFrom = Alignment.Start),
-                        exit = fadeOut() + androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.Start)
-                    ) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .nestedScroll(scrollBehavior.nestedScrollConnection),
+            contentWindowInsets = WindowInsets(0),
+            containerColor = MaterialTheme.colorScheme.background,
+            topBar = {
+                LargeFlexibleTopAppBar(
+                    title = {
                         Text(
-                            "History",
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary
+                            if (selectionMode) "${selectedIds.size} selected" else "History",
+                            fontWeight = FontWeight.Bold
                         )
-                    }
-
-                    if (!searchExpanded) {
-                        IconButton(onClick = { searchExpanded = true }) {
-                            Icon(Icons.Filled.Search, contentDescription = "Search")
+                    },
+                    subtitle = {
+                        Text(
+                            if (selectionMode) "Tap entries to select" else "$totalCount recorded nights"
+                        )
+                    },
+                    navigationIcon = {
+                        if (selectionMode) {
+                            IconButton(onClick = { exitSelectionMode() }) {
+                                Icon(Icons.Filled.Close, contentDescription = "Cancel selection")
+                            }
                         }
-                    }
+                    },
+                    actions = {
+                        if (selectionMode) {
+                            IconButton(onClick = {
+                                val toDelete = state.groups.flatMap { it.sessions }.filter { selectedIds.contains(it.id) }
+                                deleteWithUndo(toDelete)
+                                exitSelectionMode()
+                            }) {
+                                Icon(Icons.Filled.Delete, contentDescription = "Delete selected")
+                            }
+                        } else {
+                            IconButton(onClick = { searchExpanded = !searchExpanded }) {
+                                Icon(
+                                    if (searchExpanded) Icons.Filled.Close else Icons.Filled.Search,
+                                    contentDescription = "Search"
+                                )
+                            }
+                            IconButton(onClick = onOpenSettings) {
+                                Icon(Icons.Filled.Settings, contentDescription = "Settings")
+                            }
+                        }
+                    },
+                    scrollBehavior = scrollBehavior
+                )
+            }
+        ) { padding ->
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.TopCenter
+            ) {
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 720.dp)
+                        .fillMaxSize()
+                ) {
+                    val focusManager = LocalFocusManager.current
+                    val focusRequester = remember { FocusRequester() }
 
-                    androidx.compose.animation.AnimatedVisibility(
-                        visible = searchExpanded,
-                        enter = fadeIn() + androidx.compose.animation.expandHorizontally(expandFrom = Alignment.End),
-                        exit = fadeOut() + androidx.compose.animation.shrinkHorizontally(shrinkTowards = Alignment.End),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
+                    AnimatedVisibility(visible = searchExpanded && !selectionMode) {
                         LaunchedEffect(searchExpanded) {
                             if (searchExpanded) focusRequester.requestFocus()
                         }
@@ -232,6 +238,7 @@ fun TimelineScreen(
                             onValueChange = { viewModel.updateSearch(it) },
                             modifier = Modifier
                                 .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp)
                                 .focusRequester(focusRequester)
                                 .onFocusChanged { focusState ->
                                     if (!focusState.isFocused && state.searchQuery.isEmpty()) {
@@ -253,108 +260,149 @@ fun TimelineScreen(
                                 }
                             },
                             singleLine = true,
-                            shape = MaterialTheme.shapes.extraLarge
+                            shape = CircleShape
                         )
                     }
-                }
-            }
 
-            if (state.groups.isEmpty()) {
-                Box(
-                    modifier = Modifier.fillMaxSize().padding(bottom = bottomBarSpace),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = if (state.searchQuery.isBlank()) "No sleep sessions yet.\nTap + to log your first night."
-                        else "No results for \"${state.searchQuery}\"",
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            } else {
-                LazyColumn(
-                    contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = bottomBarSpace + 24.dp, top = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    state.groups.forEach { group ->
-                        val isExpanded = state.searchQuery.isNotBlank() || expandedMonths.value.contains(group.monthKey) || state.groups.size == 1
-                        item(key = "header_${group.monthKey}") {
-                            val rotation by animateFloatAsState(
-                                targetValue = if (isExpanded) 180f else 0f,
-                                animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
-                                label = "monthChevronRotation"
-                            )
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(MaterialTheme.shapes.large)
-                                    .clickable(
-                                        onClickLabel = if (isExpanded) "Collapse ${group.label}" else "Expand ${group.label}"
-                                    ) {
-                                        expandedMonths.value = if (isExpanded) expandedMonths.value - group.monthKey else expandedMonths.value + group.monthKey
-                                    }
-                                    .heightIn(min = 48.dp)
-                                    .padding(horizontal = 4.dp, vertical = 4.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                    if (state.groups.isEmpty()) {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .padding(bottom = bottomBarSpace),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(32.dp)
                             ) {
-                                Text(group.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                                Icon(
-                                    Icons.Filled.ExpandMore,
-                                    contentDescription = null,
-                                    modifier = Modifier.graphicsLayer { rotationZ = rotation }
+                                ExpressiveIconBadge(
+                                    icon = Icons.Filled.Bedtime,
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    shape = CookieBadgeShape,
+                                    size = 76.dp,
+                                    iconSize = 36.dp
+                                )
+                                Text(
+                                    text = if (state.searchQuery.isBlank()) "No sleep sessions yet" else "No matching sessions",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = if (state.searchQuery.isBlank()) "Tap + to log your first night." else "No results for \"${state.searchQuery}\"",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
-                        if (isExpanded) {
-                            items(group.sessions, key = { it.id }) { session ->
-                                SessionCard(
-                                    session = session,
-                                    selectionMode = selectionMode,
-                                    isSelected = selectedIds.contains(session.id),
-                                    modifier = Modifier.animateItem(
-                                        placementSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
-                                    ),
-                                    onTap = {
-                                        if (selectionMode) {
-                                            selectedIds = if (selectedIds.contains(session.id)) selectedIds - session.id else selectedIds + session.id
-                                            if (selectedIds.isEmpty()) selectionMode = false
-                                        } else {
-                                            onOpenDetails(session.id)
+                    } else {
+                        LazyColumn(
+                            contentPadding = PaddingValues(
+                                start = 16.dp,
+                                end = 16.dp,
+                                top = 8.dp,
+                                bottom = bottomBarSpace + 28.dp
+                            ),
+                            verticalArrangement = Arrangement.spacedBy(3.dp)
+                        ) {
+                            state.groups.forEach { group ->
+                                val isExpanded = state.searchQuery.isNotBlank() || expandedMonths.value.contains(group.monthKey) || state.groups.size == 1
+                                item(key = "header_${group.monthKey}") {
+                                    val rotation by animateFloatAsState(
+                                        targetValue = if (isExpanded) 180f else 0f,
+                                        animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium),
+                                        label = "monthChevronRotation"
+                                    )
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(top = 12.dp, bottom = 4.dp)
+                                            .clip(MaterialTheme.shapes.large)
+                                            .clickable(
+                                                onClickLabel = if (isExpanded) "Collapse ${group.label}" else "Expand ${group.label}"
+                                            ) {
+                                                expandedMonths.value = if (isExpanded) expandedMonths.value - group.monthKey else expandedMonths.value + group.monthKey
+                                            }
+                                            .heightIn(min = 44.dp)
+                                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                        ) {
+                                            Text(
+                                                group.label,
+                                                style = MaterialTheme.typography.titleSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                fontWeight = FontWeight.Bold
+                                            )
+                                            Surface(
+                                                shape = CircleShape,
+                                                color = MaterialTheme.colorScheme.secondaryContainer
+                                            ) {
+                                                Text(
+                                                    text = "${group.sessions.size}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                                    fontWeight = FontWeight.Bold,
+                                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                                )
+                                            }
                                         }
-                                    },
-                                    onLongPress = {
-                                        if (!selectionMode) {
-                                            selectionMode = true
-                                            selectedIds = setOf(session.id)
-                                        }
-                                    },
-                                    onDelete = { deleteWithUndo(listOf(session)) },
-                                    onEdit = { editingSession = session }
-                                )
+                                        Icon(
+                                            Icons.Filled.ExpandMore,
+                                            contentDescription = null,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            modifier = Modifier.graphicsLayer { rotationZ = rotation }
+                                        )
+                                    }
+                                }
+                                if (isExpanded) {
+                                    itemsIndexed(group.sessions, key = { _, it -> it.id }) { idx, session ->
+                                        val itemShape = GroupedItemShapes.forIndex(idx, group.sessions.size)
+                                        SessionCard(
+                                            session = session,
+                                            shape = itemShape,
+                                            selectionMode = selectionMode,
+                                            isSelected = selectedIds.contains(session.id),
+                                            modifier = Modifier.animateItem(
+                                                placementSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)
+                                            ),
+                                            onTap = {
+                                                if (selectionMode) {
+                                                    selectedIds = if (selectedIds.contains(session.id)) selectedIds - session.id else selectedIds + session.id
+                                                    if (selectedIds.isEmpty()) selectionMode = false
+                                                } else {
+                                                    onOpenDetails(session.id)
+                                                }
+                                            },
+                                            onLongPress = {
+                                                if (!selectionMode) {
+                                                    selectionMode = true
+                                                    selectedIds = setOf(session.id)
+                                                }
+                                            },
+                                            onDelete = { deleteWithUndo(listOf(session)) },
+                                            onEdit = { editingSession = session }
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
                 }
             }
         }
-        }
 
-        // The floating nav bar's own trailing "+" button now covers this (see FloatingNavBar's
-        // NavTrailingAction.ADD_ENTRY) whenever this tab is active, so this screen no longer
-        // renders its own separate FAB for the same action - having both showed two overlapping
-        // "+" buttons at once.
-
-        // ExpressiveSnackbar is now a compact, content-hugging pill (not a full-width bar), so
-        // at the same low height as where the FAB used to sit, it naturally clears the nav bar
-        // for any realistically short message without needing an asymmetric width/end-padding
-        // workaround.
         ExpressiveSnackbarHost(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .padding(bottom = bottomBarSpace + 8.dp)
-                .width(navBarWidth)
+                .width(navBarWidth.coerceAtLeast(280.dp))
         )
     }
 
@@ -383,10 +431,10 @@ fun TimelineScreen(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalFoundationApi::class)
 @Composable
 private fun SessionCard(
     session: SleepSession,
+    shape: Shape,
     selectionMode: Boolean,
     isSelected: Boolean,
     onTap: () -> Unit,
@@ -396,13 +444,13 @@ private fun SessionCard(
     modifier: Modifier = Modifier
 ) {
     if (selectionMode) {
-        Card(
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(
-                containerColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainer
-            ),
+        Surface(
+            shape = shape,
+            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
             modifier = modifier
                 .fillMaxWidth()
+                .clip(shape)
                 .combinedClickable(onClick = onTap, onLongClick = onLongPress)
         ) {
             SessionCardContent(session = session, leadingSelectionIcon = isSelected)
@@ -436,7 +484,7 @@ private fun SessionCard(
                     .fillMaxSize()
                     .background(
                         if (isEditSide) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.errorContainer,
-                        MaterialTheme.shapes.extraLarge
+                        shape
                     )
                     .padding(horizontal = 24.dp),
                 contentAlignment = if (isEditSide) Alignment.CenterStart else Alignment.CenterEnd
@@ -449,11 +497,12 @@ private fun SessionCard(
             }
         }
     ) {
-        Card(
-            shape = MaterialTheme.shapes.extraLarge,
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        Surface(
+            shape = shape,
+            color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
+                .clip(shape)
                 .combinedClickable(onClick = onTap, onLongClick = onLongPress)
         ) {
             SessionCardContent(session = session, leadingSelectionIcon = null)
@@ -463,74 +512,115 @@ private fun SessionCard(
 
 @Composable
 private fun SessionCardContent(session: SleepSession, leadingSelectionIcon: Boolean?) {
-    Column(modifier = Modifier.padding(16.dp)) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        verticalAlignment = Alignment.Top
+    ) {
+        // Scalloped badge inspired by LastTrack's FormatBadge
+        Surface(
+            shape = CookieBadgeShape,
+            color = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            modifier = Modifier.size(50.dp)
+        ) {
+            Box(contentAlignment = Alignment.Center) {
                 if (leadingSelectionIcon != null) {
                     Icon(
                         if (leadingSelectionIcon) Icons.Filled.CheckCircle else Icons.Filled.RadioButtonUnchecked,
                         contentDescription = null,
                         tint = if (leadingSelectionIcon) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp).padding(end = 8.dp)
+                        modifier = Modifier.size(24.dp)
                     )
+                } else if (session.mood != null) {
+                    Text(session.mood.emoji, style = MaterialTheme.typography.titleLarge)
+                } else {
+                    Icon(Icons.Filled.Bedtime, contentDescription = null, modifier = Modifier.size(22.dp))
                 }
+            }
+        }
+
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = TimeUtils.formatDurationShort(session.durationMillis),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold
+                )
                 Text(
                     text = TimeUtils.formatDate(session.startEpochMillis),
-                    style = MaterialTheme.typography.titleSmall,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.SemiBold
                 )
             }
-            session.mood?.let { Text(it.emoji, style = MaterialTheme.typography.titleMedium) }
-        }
-        Spacer(modifier = Modifier.height(6.dp))
-        Text(
-            text = "${TimeUtils.formatTime(session.startEpochMillis)} → ${session.endEpochMillis?.let { TimeUtils.formatTime(it) } ?: "—"}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 8.dp)
-        )
-        Text(
-            text = TimeUtils.formatDurationShort(session.durationMillis),
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold
-        )
-        if (session.totalPausedMillis > 0) {
+
             Text(
-                text = "Includes ${TimeUtils.formatDurationShort(session.totalPausedMillis)} awake",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 4.dp)
+                text = "${TimeUtils.formatTime(session.startEpochMillis)} → ${session.endEpochMillis?.let { TimeUtils.formatTime(it) } ?: "—"}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-        }
-        session.qualityRating?.let { quality ->
-            Row(modifier = Modifier.padding(top = 4.dp)) {
-                repeat(5) { i ->
-                    Icon(
-                        if (i < quality) Icons.Filled.Star else Icons.Outlined.Star,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(14.dp)
-                    )
+
+            if (session.totalPausedMillis > 0) {
+                Text(
+                    text = "Includes ${TimeUtils.formatDurationShort(session.totalPausedMillis)} awake",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            session.qualityRating?.let { quality ->
+                Row(
+                    modifier = Modifier.padding(top = 2.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    repeat(5) { i ->
+                        Icon(
+                            if (i < quality) Icons.Filled.Star else Icons.Outlined.Star,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    }
                 }
             }
-        }
-        if (session.notes.isNotBlank()) {
-            Text(
-                text = session.notes,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 6.dp)
-            )
-        }
-        if (session.tags.isNotEmpty()) {
-            Row(modifier = Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                session.tags.forEach { tag ->
-                    Box(
-                        modifier = Modifier
-                            .background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small)
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
-                    ) {
-                        Text(tag, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
+
+            if (session.notes.isNotBlank()) {
+                Text(
+                    text = session.notes,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+
+            if (session.tags.isNotEmpty()) {
+                Row(
+                    modifier = Modifier.padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    session.tags.forEach { tag ->
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.tertiaryContainer
+                        ) {
+                            Text(
+                                tag,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                            )
+                        }
                     }
                 }
             }
@@ -538,8 +628,6 @@ private fun SessionCardContent(session: SleepSession, leadingSelectionIcon: Bool
     }
 }
 
-/** Status line shown under the "Detect longest screen-off time" button: what was found and where
- *  it came from, or a plain heads-up that nothing could be detected this time. */
 @Composable
 private fun DetectionCaption(detection: BedtimeDetector.Result?, zone: ZoneId) {
     when (detection) {
@@ -569,7 +657,6 @@ private fun DetectionCaption(detection: BedtimeDetector.Result?, zone: ZoneId) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun SessionEditorSheet(
     initial: SleepSession?,
@@ -597,9 +684,6 @@ internal fun SessionEditorSheet(
     var showRecentPeriodsDialog by remember { mutableStateOf(false) }
     var smartAnalyzeEnabled by remember { mutableStateOf(true) }
     var recentPeriods by remember(initial) { mutableStateOf<List<BedtimeDetector.ScreenOffPeriod>>(emptyList()) }
-    // Set right before deep-linking out to the system's Usage Access settings screen, so that
-    // when the user comes back, detection can retry automatically once instead of making them
-    // tap "Detect" a second time.
     var awaitingUsageAccessGrant by remember { mutableStateOf(false) }
 
     fun runSleepDetection() {
@@ -638,7 +722,7 @@ internal fun SessionEditorSheet(
             Text(
                 text = if (initial == null) "Add sleep entry" else "Edit sleep entry",
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.SemiBold
+                fontWeight = FontWeight.Bold
             )
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -656,9 +740,6 @@ internal fun SessionEditorSheet(
                 onChange = { endMillis = it }
             )
 
-            // Only offered for brand-new entries - inferring "when did you sleep" from recent
-            // screen activity only makes sense relative to *now*, not when backfilling or
-            // correcting an entry from another night.
             if (initial == null) {
                 Spacer(modifier = Modifier.height(16.dp))
                 Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
@@ -678,10 +759,6 @@ internal fun SessionEditorSheet(
                         Text("Detect longest screen-off time")
                     }
                     Spacer(modifier = Modifier.width(8.dp))
-                    // Small, secondary escape hatch next to the main detect action: lets the
-                    // user pick manually from every long screen-off stretch in the last 24h,
-                    // in case the single "longest" guess above picked the wrong one (e.g. an
-                    // evening away from the phone rather than actual sleep).
                     TextButton(
                         onClick = {
                             if (BedtimeDetector.hasUsageAccess(context)) {
@@ -708,8 +785,8 @@ internal fun SessionEditorSheet(
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .clip(MaterialTheme.shapes.small)
-                            .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh)
+                            .clip(MaterialTheme.shapes.medium)
+                            .background(if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
                             .clickable { selectedMood = mood }
                             .padding(vertical = 10.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
@@ -791,6 +868,7 @@ internal fun SessionEditorSheet(
                 value = notes,
                 onValueChange = { notes = it },
                 label = { Text("Notes") },
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(12.dp))
@@ -798,6 +876,7 @@ internal fun SessionEditorSheet(
                 value = tagsText,
                 onValueChange = { tagsText = it },
                 label = { Text("Tags (comma separated)") },
+                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -810,29 +889,13 @@ internal fun SessionEditorSheet(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = endMillis > startMillis
             ) {
-                Text("Save")
+                Text("Save", fontWeight = FontWeight.Bold)
             }
         }
     }
 
     if (showUsageAccessDialog) {
-        var backProgress by remember { mutableStateOf(0f) }
-        androidx.activity.compose.PredictiveBackHandler { progress ->
-            try {
-                progress.collect { backProgress = it.progress }
-                showUsageAccessDialog = false
-                awaitingUsageAccessGrant = false
-            } catch (e: java.util.concurrent.CancellationException) {
-                backProgress = 0f
-            }
-        }
         AlertDialog(
-            modifier = Modifier.graphicsLayer {
-                val scale = 1f - (0.1f * backProgress)
-                scaleX = scale
-                scaleY = scale
-                alpha = 1f - (0.5f * backProgress)
-            },
             onDismissRequest = {
                 showUsageAccessDialog = false
                 awaitingUsageAccessGrant = false
@@ -863,22 +926,7 @@ internal fun SessionEditorSheet(
     }
 
     if (showRecentPeriodsDialog) {
-        var backProgress by remember { mutableStateOf(0f) }
-        androidx.activity.compose.PredictiveBackHandler { progress ->
-            try {
-                progress.collect { backProgress = it.progress }
-                showRecentPeriodsDialog = false
-            } catch (e: java.util.concurrent.CancellationException) {
-                backProgress = 0f
-            }
-        }
         AlertDialog(
-            modifier = Modifier.graphicsLayer {
-                val scale = 1f - (0.1f * backProgress)
-                scaleX = scale
-                scaleY = scale
-                alpha = 1f - (0.5f * backProgress)
-            },
             onDismissRequest = { showRecentPeriodsDialog = false },
             icon = { Icon(Icons.Filled.Bedtime, contentDescription = null) },
             title = { Text("Recent screen-off periods") },
@@ -907,8 +955,6 @@ internal fun SessionEditorSheet(
                             style = MaterialTheme.typography.bodyMedium
                         )
                     } else {
-                        // Capped so the dialog never grows past a comfortable scroll height even on
-                        // a day with many long off-stretches.
                         LazyColumn(modifier = Modifier.heightIn(max = 300.dp)) {
                             items(recentPeriods) { period ->
                                 val durationLabel = TimeUtils.formatDurationShort(period.endEpochMillis - period.startEpochMillis - period.totalPausedMillis)
@@ -925,38 +971,38 @@ internal fun SessionEditorSheet(
                                         }
                                         .padding(vertical = 10.dp, horizontal = 4.dp)
                                 ) {
-                                Text(
-                                    TimeUtils.formatDate(period.startEpochMillis, zone.id),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                                Text(
-                                    "${TimeUtils.formatTime(period.startEpochMillis, zone.id)} \u2192 " +
-                                        TimeUtils.formatTime(period.endEpochMillis, zone.id),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium
-                                )
-                                Text(
-                                    durationLabel,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                if (period.totalPausedMillis > 0) {
                                     Text(
-                                        "Merged ${TimeUtils.formatDurationShort(period.totalPausedMillis)} awake",
+                                        TimeUtils.formatDate(period.startEpochMillis, zone.id),
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary
+                                    )
+                                    Text(
+                                        "${TimeUtils.formatTime(period.startEpochMillis, zone.id)} → " +
+                                            TimeUtils.formatTime(period.endEpochMillis, zone.id),
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        fontWeight = FontWeight.Medium
+                                    )
+                                    Text(
+                                        durationLabel,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
+                                    if (period.totalPausedMillis > 0) {
+                                        Text(
+                                            "Merged ${TimeUtils.formatDurationShort(period.totalPausedMillis)} awake",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
+            },
+            confirmButton = {
+                TextButton(onClick = { showRecentPeriodsDialog = false }) { Text("Close") }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = { showRecentPeriodsDialog = false }) { Text("Close") }
-        }
         )
     }
 }

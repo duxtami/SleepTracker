@@ -1,7 +1,10 @@
+@file:OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class, ExperimentalLayoutApi::class)
+
 package com.sleeptracker.app.ui.settings
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -13,49 +16,73 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Alarm
+import androidx.compose.material.icons.filled.Backup
+import androidx.compose.material.icons.filled.Bedtime
+import androidx.compose.material.icons.filled.BrightnessAuto
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Contrast
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FontDownload
+import androidx.compose.material.icons.filled.LightMode
+import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Slider
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.ToggleButtonDefaults
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -67,28 +94,44 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.sleeptracker.app.R
 import com.sleeptracker.app.data.datastore.START_DELAY_OPTIONS_MINUTES
 import com.sleeptracker.app.data.model.ColorStyle
 import com.sleeptracker.app.data.model.ThemeMode
-import com.sleeptracker.app.ui.components.ExpressiveCard
-import com.sleeptracker.app.ui.components.SectionHeader
+import com.sleeptracker.app.ui.components.ExpressiveIconBadge
+import com.sleeptracker.app.ui.components.ExpressiveSnackbarHost
+import com.sleeptracker.app.ui.components.SleepTrackerLogoBadge
 import com.sleeptracker.app.ui.components.TimeFieldButton
 import com.sleeptracker.app.ui.navigation.LocalBottomBarSpace
 import com.sleeptracker.app.ui.theme.GoogleSansFlexAxes
+import com.sleeptracker.app.ui.theme.GroupedItemShapes
+import com.sleeptracker.app.ui.theme.SeedAmber
+import com.sleeptracker.app.ui.theme.SeedForest
+import com.sleeptracker.app.ui.theme.SeedLavender
+import com.sleeptracker.app.ui.theme.SeedOcean
+import com.sleeptracker.app.ui.theme.SeedRose
+import com.sleeptracker.app.ui.theme.SeedSunset
+import com.sleeptracker.app.ui.theme.SeedTeal
 import com.sleeptracker.app.util.TimeUtils
 import kotlin.math.roundToInt
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) {
+fun SettingsScreen(
+    viewModel: SettingsViewModel,
+    onBack: () -> Unit = {},
+    modifier: Modifier = Modifier
+) {
     val settings by viewModel.settings.collectAsState()
     val backupEvent by viewModel.backupEvent.collectAsState()
     val clearedAllData by viewModel.clearedAllData.collectAsState()
@@ -127,364 +170,554 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
     }
 
     val bottomBarSpace = LocalBottomBarSpace.current
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
-        modifier = modifier,
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.background,
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        topBar = {
+            LargeFlexibleTopAppBar(
+                title = { Text("Settings", fontWeight = FontWeight.Bold) },
+                subtitle = { Text("Personalize theme, sleep goal & tracking") },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back")
+                    }
+                },
+                scrollBehavior = scrollBehavior
+            )
+        },
+        snackbarHost = {
+            ExpressiveSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier.padding(bottom = bottomBarSpace + 16.dp)
+            )
+        }
     ) { padding ->
-        LazyColumn(
-            contentPadding = PaddingValues(
-                start = 20.dp, end = 20.dp, top = padding.calculateTopPadding() + 12.dp, bottom = padding.calculateBottomPadding() + bottomBarSpace + 24.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(20.dp),
-            modifier = Modifier.fillMaxSize()
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding),
+            contentAlignment = Alignment.TopCenter
         ) {
-            item { Text("Settings", style = MaterialTheme.typography.displaySmall, fontWeight = FontWeight.Bold) }
+            LazyColumn(
+                contentPadding = PaddingValues(
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = 8.dp,
+                    bottom = bottomBarSpace + 32.dp
+                ),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier
+                    .widthIn(max = 720.dp)
+                    .fillMaxSize()
+            ) {
+                // =============================================================
+                // 1. Appearance & Expressive Theme
+                // =============================================================
+                item { SectionLabel("Appearance", topPadding = 4.dp) }
 
-            // ---------------- Appearance ----------------
-            item {
-                ExpressiveCard {
-                    SectionHeader(title = "Appearance")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Theme", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                        ThemeMode.entries.forEachIndexed { index, mode ->
-                            val isSelected = settings.themeMode == mode
-                            SegmentedButton(
-                                selected = isSelected,
-                                onClick = { viewModel.setThemeMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
-                                icon = {} // Disable the default animated icon slot - it grows/shrinks width and can push text out of the segment.
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Top,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.Center,
-                                    modifier = Modifier.fillMaxWidth()
-                                ) {
-                                    if (isSelected) {
-                                        Icon(
-                                            imageVector = Icons.Filled.Check,
-                                            contentDescription = null,
-                                            modifier = Modifier.size(16.dp)
-                                        )
-                                        Spacer(modifier = Modifier.width(4.dp))
-                                    }
+                                ExpressiveIconBadge(
+                                    icon = Icons.Filled.DarkMode,
+                                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Column {
+                                    Text("App Theme", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text(
-                                        text = mode.name.lowercase().replaceFirstChar { it.uppercase() },
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
+                                        "System, Light, Dark or AMOLED Black",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
+                            ) {
+                                val modes = ThemeMode.entries
+                                modes.forEachIndexed { index, mode ->
+                                    val checked = settings.themeMode == mode
+                                    val shapes = when (index) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        modes.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                    }
+                                    ToggleButton(
+                                        checked = checked,
+                                        onCheckedChange = { viewModel.setThemeMode(mode) },
+                                        shapes = shapes,
+                                        colors = ToggleButtonDefaults.toggleButtonColors(
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            contentColor = MaterialTheme.colorScheme.onSurface,
+                                            checkedContainerColor = MaterialTheme.colorScheme.primary,
+                                            checkedContentColor = MaterialTheme.colorScheme.onPrimary
+                                        ),
+                                        contentPadding = PaddingValues(horizontal = 6.dp, vertical = 10.dp),
+                                        modifier = Modifier.weight(1f)
+                                    ) {
+                                        Icon(
+                                            imageVector = when (mode) {
+                                                ThemeMode.SYSTEM -> Icons.Filled.BrightnessAuto
+                                                ThemeMode.LIGHT -> Icons.Filled.LightMode
+                                                ThemeMode.DARK -> Icons.Filled.DarkMode
+                                                ThemeMode.AMOLED -> Icons.Filled.Contrast
+                                            },
+                                            contentDescription = null,
+                                            modifier = Modifier.size(15.dp)
+                                        )
+                                        Spacer(Modifier.size(4.dp))
+                                        Text(
+                                            text = when (mode) {
+                                                ThemeMode.SYSTEM -> "Auto"
+                                                ThemeMode.LIGHT -> "Light"
+                                                ThemeMode.DARK -> "Dark"
+                                                ThemeMode.AMOLED -> "OLED"
+                                            },
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            style = MaterialTheme.typography.labelMedium
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    item {
+                        Surface(
+                            shape = GroupedItemShapes.Middle,
+                            color = MaterialTheme.colorScheme.surfaceContainer,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column {
+                                ExpressiveSwitchContent(
+                                    icon = Icons.Filled.Palette,
+                                    title = "Dynamic color",
+                                    subtitle = "Match your wallpaper's accent color",
+                                    checked = settings.dynamicColor,
+                                    onCheckedChange = viewModel::setDynamicColor
+                                )
+                                AnimatedVisibility(visible = !settings.dynamicColor) {
+                                    FlowRow(
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(start = 16.dp, end = 16.dp, bottom = 14.dp)
+                                    ) {
+                                        ColorStyle.entries.filter { it != ColorStyle.DYNAMIC }.forEach { style ->
+                                            val seedColor = when (style) {
+                                                ColorStyle.TEAL -> SeedTeal
+                                                ColorStyle.SUNSET -> SeedSunset
+                                                ColorStyle.FOREST -> SeedForest
+                                                ColorStyle.ROSE -> SeedRose
+                                                ColorStyle.OCEAN -> SeedOcean
+                                                ColorStyle.AMBER -> SeedAmber
+                                                else -> SeedLavender
+                                            }
+                                            FilterChip(
+                                                selected = settings.colorStyle == style,
+                                                onClick = { viewModel.setColorStyle(style) },
+                                                shape = CircleShape,
+                                                label = { Text(style.name.lowercase().replaceFirstChar { it.uppercase() }) },
+                                                leadingIcon = {
+                                                    Box(
+                                                        modifier = Modifier
+                                                            .size(14.dp)
+                                                            .clip(CircleShape)
+                                                            .background(seedColor)
+                                                    )
+                                                }
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Surface(
+                        shape = if (settings.useApplicationFont) GroupedItemShapes.Middle else GroupedItemShapes.Bottom,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        ExpressiveSwitchContent(
+                            icon = Icons.Filled.FontDownload,
+                            title = "Google Sans Flex",
+                            subtitle = "Expressive rounded variable typeface",
+                            checked = settings.useApplicationFont,
+                            onCheckedChange = viewModel::setUseApplicationFont
+                        )
+                    }
+                }
+
+                item {
+                    AnimatedVisibility(
+                        visible = settings.useApplicationFont,
+                        enter = fadeIn(spring(stiffness = Spring.StiffnessMedium)) + expandVertically(),
+                        exit = fadeOut(tween(150)) + shrinkVertically()
+                    ) {
+                        GoogleSansFlexCustomizationCard(
+                            shape = GroupedItemShapes.Bottom,
+                            weightAxis = settings.fontWeightAxis,
+                            widthAxis = settings.fontWidthAxis,
+                            roundnessAxis = settings.fontRoundnessAxis,
+                            onWeightChange = viewModel::setFontWeightAxis,
+                            onWidthChange = viewModel::setFontWidthAxis,
+                            onRoundnessChange = viewModel::setFontRoundnessAxis,
+                            onReset = {
+                                viewModel.setFontWeightAxis(GoogleSansFlexAxes.WEIGHT_DEFAULT)
+                                viewModel.setFontWidthAxis(GoogleSansFlexAxes.WIDTH_DEFAULT)
+                                viewModel.setFontRoundnessAxis(GoogleSansFlexAxes.ROUNDNESS_DEFAULT)
+                            }
+                        )
+                    }
+                }
+
+                // =============================================================
+                // 2. Sleep Schedule
+                // =============================================================
+                item { SectionLabel("Sleep Schedule") }
+
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Top,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                ExpressiveIconBadge(
+                                    icon = Icons.Filled.Bedtime,
+                                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                                Column {
+                                    Text("Schedule", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Sets your nightly sleep goal",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(14.dp))
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
+                                TimeFieldButton(
+                                    label = "Bedtime",
+                                    hour = settings.scheduleBedtimeHour,
+                                    minute = settings.scheduleBedtimeMinute,
+                                    onChange = viewModel::setScheduleBedtime,
+                                    modifier = Modifier.weight(1f)
+                                )
+                                TimeFieldButton(
+                                    label = "Wake-up time",
+                                    hour = settings.scheduleWakeHour,
+                                    minute = settings.scheduleWakeMinute,
+                                    onChange = viewModel::setScheduleWakeTime,
+                                    modifier = Modifier.weight(1f),
+                                    horizontalAlignment = Alignment.End
+                                )
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Bottom,
+                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Derived Sleep Goal", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                            Text(
+                                TimeUtils.formatMinutesAsHoursMinutes(settings.sleepGoalMinutes),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
+
+                // =============================================================
+                // 3. Tracking & Reminders
+                // =============================================================
+                item { SectionLabel("Tracking & Reminders") }
+
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Top,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            SettingsDropdownPicker(
+                                icon = Icons.Filled.Schedule,
+                                label = "Start Time Delay",
+                                caption = "Wait before tracking",
+                                selectedMinutes = settings.startDelayMinutes,
+                                onSelect = viewModel::setStartDelayMinutes
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Middle,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp)) {
+                            SettingsDropdownPicker(
+                                icon = Icons.Filled.Bedtime,
+                                label = "Smart Analyze Threshold",
+                                caption = "Ignore short wake-ups",
+                                selectedMinutes = settings.smartAnalyzeThresholdMinutes,
+                                onSelect = viewModel::setSmartAnalyzeThresholdMinutes
+                            )
+                        }
+                    }
+                }
+
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Middle,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column {
+                            ExpressiveSwitchContent(
+                                icon = Icons.Filled.Alarm,
+                                title = "Bedtime reminder",
+                                subtitle = "Nudge before winding down",
+                                checked = settings.bedtimeReminderEnabled,
+                                onCheckedChange = { enabled -> viewModel.setBedtimeReminderEnabled(context, enabled) }
+                            )
+                            AnimatedVisibility(visible = settings.bedtimeReminderEnabled) {
+                                Box(modifier = Modifier.padding(start = 18.dp, end = 18.dp, bottom = 14.dp)) {
+                                    TimeFieldButton(
+                                        label = "Bedtime reminder time",
+                                        hour = settings.bedtimeReminderHour,
+                                        minute = settings.bedtimeReminderMinute,
+                                        onChange = { hour, minute -> viewModel.setBedtimeReminderTime(context, hour, minute) }
                                     )
                                 }
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    RowSwitch(
-                        title = "Dynamic color",
-                        subtitle = "Match your wallpaper's accent color.",
-                        checked = settings.dynamicColor,
-                        onCheckedChange = viewModel::setDynamicColor
+                }
+
+                item {
+                    ExpressiveSwitchRow(
+                        icon = Icons.Filled.Visibility,
+                        title = "Show time awake on Home",
+                        subtitle = "Displays awake duration since wake-up",
+                        checked = settings.showAwakeDuration,
+                        shape = GroupedItemShapes.Bottom,
+                        onCheckedChange = viewModel::setShowAwakeDuration
                     )
-                    if (!settings.dynamicColor) {
-                        Spacer(modifier = Modifier.height(12.dp))
-                        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-                        androidx.compose.foundation.layout.FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            ColorStyle.entries.filter { it != ColorStyle.DYNAMIC }.forEach { style ->
-                                val seedColor = when (style) {
-                                    ColorStyle.TEAL -> androidx.compose.ui.graphics.Color(0xFF00696C)
-                                    ColorStyle.SUNSET -> androidx.compose.ui.graphics.Color(0xFFA6420A)
-                                    ColorStyle.FOREST -> androidx.compose.ui.graphics.Color(0xFF3C6C34)
-                                    ColorStyle.ROSE -> androidx.compose.ui.graphics.Color(0xFFB01458)
-                                    ColorStyle.OCEAN -> androidx.compose.ui.graphics.Color(0xFF005AC1)
-                                    ColorStyle.AMBER -> androidx.compose.ui.graphics.Color(0xFF795900)
-                                    else -> androidx.compose.ui.graphics.Color(0xFF5B5FC7) // LAVENDER
+                }
+
+                // =============================================================
+                // 4. Backup & Storage
+                // =============================================================
+                item { SectionLabel("Backup & Restore") }
+
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Top,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                ExpressiveIconBadge(
+                                    icon = Icons.Filled.Backup,
+                                    containerColor = MaterialTheme.colorScheme.tertiaryContainer,
+                                    contentColor = MaterialTheme.colorScheme.onTertiaryContainer
+                                )
+                                Column {
+                                    Text("Export Data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text("Save your sleep history locally", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                FilterChip(
-                                    selected = settings.colorStyle == style,
-                                    onClick = { viewModel.setColorStyle(style) },
-                                    label = { Text(style.name.lowercase().replaceFirstChar { it.uppercase() }) },
-                                    leadingIcon = {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(16.dp)
-                                                .clip(androidx.compose.foundation.shape.CircleShape)
-                                                .background(seedColor)
-                                        )
-                                    }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                Button(onClick = { exportCsvLauncher.launch("sleep_tracker_backup.csv") }, modifier = Modifier.weight(1f)) {
+                                    Text("Export CSV")
+                                }
+                                Button(onClick = { exportJsonLauncher.launch("sleep_tracker_backup.json") }, modifier = Modifier.weight(1f)) {
+                                    Text("Export JSON")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Bottom,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("Import Backup", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                                OutlinedButton(onClick = { importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/*")) }, modifier = Modifier.weight(1f)) {
+                                    Text("Import CSV")
+                                }
+                                OutlinedButton(onClick = { importJsonLauncher.launch(arrayOf("application/json")) }, modifier = Modifier.weight(1f)) {
+                                    Text("Import JSON")
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // =============================================================
+                // 5. About SleepTracker Brand Hero Card (LastTrack pattern)
+                // =============================================================
+                item { SectionLabel("About") }
+
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Top,
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        ) {
+                            SleepTrackerLogoBadge(size = 56.dp)
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text("SleepTracker", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Material 3 Expressive · Data stays on device",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.tertiaryContainer
+                            ) {
+                                Text(
+                                    text = "v1.0.0",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onTertiaryContainer,
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
                                 )
                             }
                         }
                     }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    RowSwitch(
-                        title = "Use Application Font",
-                        subtitle = "Use custom typeface.",
-                        checked = settings.useApplicationFont,
-                        onCheckedChange = viewModel::setUseApplicationFont
-                    )
                 }
-            }
 
-            // ---------------- Google Sans Flex customization ----------------
-            item {
-                AnimatedVisibility(
-                    visible = settings.useApplicationFont,
-                    enter = fadeIn(animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)) +
-                        expandVertically(animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)),
-                    exit = fadeOut(animationSpec = tween(150)) + shrinkVertically(animationSpec = tween(200))
-                ) {
-                    GoogleSansFlexCustomizationCard(
-                        weightAxis = settings.fontWeightAxis,
-                        widthAxis = settings.fontWidthAxis,
-                        roundnessAxis = settings.fontRoundnessAxis,
-                        onWeightChange = viewModel::setFontWeightAxis,
-                        onWidthChange = viewModel::setFontWidthAxis,
-                        onRoundnessChange = viewModel::setFontRoundnessAxis,
-                        onReset = {
-                            viewModel.setFontWeightAxis(500f)
-                            viewModel.setFontWidthAxis(100f)
-                            viewModel.setFontRoundnessAxis(50f)
-                        }
-                    )
-                }
-            }
-
-            // ---------------- Sleep Schedule ----------------
-            item {
-                ExpressiveCard {
-                    SectionHeader(title = "Sleep Schedule")
-                    Text(
-                        "Sets your sleep goal.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp, bottom = 16.dp)
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        TimeFieldButton(
-                            label = "Bedtime",
-                            hour = settings.scheduleBedtimeHour,
-                            minute = settings.scheduleBedtimeMinute,
-                            onChange = viewModel::setScheduleBedtime,
-                            modifier = Modifier.weight(1f)
-                        )
-                        TimeFieldButton(
-                            label = "Wake-up time",
-                            hour = settings.scheduleWakeHour,
-                            minute = settings.scheduleWakeMinute,
-                            onChange = viewModel::setScheduleWakeTime,
-                            modifier = Modifier.weight(1f),
-                            horizontalAlignment = Alignment.End
-                        )
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
+                item {
                     Surface(
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        shape = MaterialTheme.shapes.large,
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Text(
-                                "Sleep goal",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                            Text(
-                                TimeUtils.formatMinutesAsHoursMinutes(settings.sleepGoalMinutes),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-                }
-            }
-
-            // ---------------- Tracking ----------------
-            item {
-                ExpressiveCard {
-                    SectionHeader(title = "Tracking")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    SettingsDropdownPicker(
-                        label = "Start Time Delay",
-                        selectedMinutes = settings.startDelayMinutes,
-                        onSelect = viewModel::setStartDelayMinutes
-                    )
-                    Text(
-                        "Wait before tracking.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    SettingsDropdownPicker(
-                        label = "Smart Analyze Threshold",
-                        selectedMinutes = settings.smartAnalyzeThresholdMinutes,
-                        onSelect = viewModel::setSmartAnalyzeThresholdMinutes
-                    )
-                    Text(
-                        "Ignore short wake-ups.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 8.dp)
-                    )
-                }
-            }
-
-            // ---------------- Reminders ----------------
-            item {
-                ExpressiveCard {
-                    SectionHeader(title = "Reminders")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    RowSwitch(
-                        title = "Bedtime reminder",
-                        subtitle = "Nudge before winding down.",
-                        checked = settings.bedtimeReminderEnabled,
-                        onCheckedChange = { enabled -> viewModel.setBedtimeReminderEnabled(context, enabled) }
-                    )
-                    if (settings.bedtimeReminderEnabled) {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        TimeFieldButton(
-                            label = "Bedtime reminder time",
-                            hour = settings.bedtimeReminderHour,
-                            minute = settings.bedtimeReminderMinute,
-                            onChange = { hour, minute -> viewModel.setBedtimeReminderTime(context, hour, minute) }
-                        )
-                    }
-                }
-            }
-
-            // ---------------- Awake since wake-up ----------------
-            item {
-                ExpressiveCard {
-                    SectionHeader(title = "Awake since wake-up")
-                    Spacer(modifier = Modifier.height(8.dp))
-                    RowSwitch(
-                        title = "Show time awake on Home screen.",
-                        subtitle = "Home screen only.",
-                        checked = settings.showAwakeDuration,
-                        onCheckedChange = viewModel::setShowAwakeDuration
-                    )
-                }
-            }
-
-            // ---------------- Backup ----------------
-            item {
-                ExpressiveCard {
-                    SectionHeader(title = "Backup")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Export", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(onClick = { exportCsvLauncher.launch("sleep_tracker_backup.csv") }, modifier = Modifier.weight(1f)) {
-                            Text("Export CSV")
-                        }
-                        Button(onClick = { exportJsonLauncher.launch("sleep_tracker_backup.json") }, modifier = Modifier.weight(1f)) {
-                            Text("Export JSON")
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text("Import", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(onClick = { importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/*")) }, modifier = Modifier.weight(1f)) {
-                            Text("Import CSV")
-                        }
-                        OutlinedButton(onClick = { importJsonLauncher.launch(arrayOf("application/json")) }, modifier = Modifier.weight(1f)) {
-                            Text("Import JSON")
-                        }
-                    }
-                }
-            }
-
-            // ---------------- About ----------------
-            item {
-                ExpressiveCard {
-                    SectionHeader(title = "About")
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Image(
-                            painter = painterResource(id = R.drawable.ic_splash_logo),
-                            contentDescription = "SleepTracker logo",
-                            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
-                            modifier = Modifier.size(56.dp)
-                        )
-                        Spacer(modifier = Modifier.width(16.dp))
-                        Column {
-                            Text("SleepTracker", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                            Text("Version 1.0.0", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    }
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        "Data stays on your device.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Row(
+                        shape = GroupedItemShapes.Bottom,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(MaterialTheme.shapes.large)
-                            .clickable {
+                            .clickable(role = Role.Button) {
                                 val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/duxtami/SleepTracker"))
                                 runCatching { context.startActivity(intent) }
                             }
-                            .padding(vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(
-                                imageVector = Icons.Filled.Code,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(24.dp)
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                "Source Code",
-                                style = MaterialTheme.typography.bodyLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = "Open GitHub repository",
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        ListItem(
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            leadingContent = { Icon(Icons.Filled.Code, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+                            headlineContent = { Text("Source Code", fontWeight = FontWeight.Medium) },
+                            supportingContent = { Text("github.com/duxtami/SleepTracker") },
+                            trailingContent = { Icon(Icons.Filled.ChevronRight, contentDescription = null) }
                         )
                     }
                 }
-            }
 
-            // ---------------- Advanced ----------------
-            item {
-                ExpressiveCard {
-                    SectionHeader(title = "Advanced")
-                    Spacer(modifier = Modifier.height(16.dp))
-                    Text(
-                        "Delete all sleep data permanently.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Button(
-                        onClick = { showClearDataConfirm = true },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer
-                        )
+                // =============================================================
+                // 6. Advanced
+                // =============================================================
+                item { SectionLabel("Advanced") }
+
+                item {
+                    Surface(
+                        shape = GroupedItemShapes.Single,
+                        color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Clear all data")
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(18.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                ExpressiveIconBadge(
+                                    icon = Icons.Filled.DeleteForever,
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                )
+                                Column {
+                                    Text("Clear all data", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(
+                                        "Delete all sleep sessions permanently",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Button(
+                                onClick = { showClearDataConfirm = true },
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.error,
+                                    contentColor = MaterialTheme.colorScheme.onError
+                                )
+                            ) {
+                                Text("Clear")
+                            }
+                        }
                     }
                 }
             }
@@ -492,22 +725,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
     }
 
     if (showClearDataConfirm) {
-        var backProgress by remember { mutableStateOf(0f) }
-        androidx.activity.compose.PredictiveBackHandler { progress ->
-            try {
-                progress.collect { backProgress = it.progress }
-                showClearDataConfirm = false
-            } catch (e: java.util.concurrent.CancellationException) {
-                backProgress = 0f
-            }
-        }
         AlertDialog(
-            modifier = Modifier.graphicsLayer {
-                val scale = 1f - (0.1f * backProgress)
-                scaleX = scale
-                scaleY = scale
-                alpha = 1f - (0.5f * backProgress)
-            },
             onDismissRequest = { showClearDataConfirm = false },
             title = { Text("Clear all sleep data?") },
             text = { Text("Every recorded sleep session will be permanently deleted.") },
@@ -515,7 +733,7 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
                 TextButton(onClick = {
                     showClearDataConfirm = false
                     viewModel.clearAllData()
-                }) { Text("Clear everything") }
+                }) { Text("Clear everything", color = MaterialTheme.colorScheme.error) }
             },
             dismissButton = {
                 TextButton(onClick = { showClearDataConfirm = false }) { Text("Cancel") }
@@ -525,18 +743,114 @@ fun SettingsScreen(viewModel: SettingsViewModel, modifier: Modifier = Modifier) 
 }
 
 @Composable
-private fun SettingsDropdownPicker(label: String, selectedMinutes: Int, onSelect: (Int) -> Unit) {
+private fun SectionLabel(title: String, topPadding: androidx.compose.ui.unit.Dp = 18.dp) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 12.dp, top = topPadding, bottom = 6.dp)
+    )
+}
+
+@Composable
+private fun ExpressiveSwitchRow(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    shape: Shape,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+    ) {
+        ExpressiveSwitchContent(
+            icon = icon,
+            title = title,
+            subtitle = subtitle,
+            checked = checked,
+            onCheckedChange = null
+        )
+    }
+}
+
+@Composable
+private fun ExpressiveSwitchContent(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    onCheckedChange: ((Boolean) -> Unit)?
+) {
+    ListItem(
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = if (onCheckedChange != null) {
+            Modifier.toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
+        } else Modifier,
+        leadingContent = { Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) },
+        headlineContent = { Text(title, fontWeight = FontWeight.Medium) },
+        supportingContent = subtitle?.let { { Text(it) } },
+        trailingContent = {
+            Switch(
+                checked = checked,
+                onCheckedChange = null,
+                thumbContent = {
+                    Icon(
+                        imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize)
+                    )
+                }
+            )
+        }
+    )
+}
+
+@Composable
+private fun SettingsDropdownPicker(
+    icon: ImageVector,
+    label: String,
+    caption: String,
+    selectedMinutes: Int,
+    onSelect: (Int) -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     var showCustomDialog by remember { mutableStateOf(false) }
     Box {
-        Column(modifier = Modifier.fillMaxWidth().clickable { expanded = true }) {
-            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                if (selectedMinutes == 0) "Off" else "$selectedMinutes minutes",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { expanded = true },
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Column {
+                    Text(label, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
+                    Text(caption, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer
+            ) {
+                Text(
+                    if (selectedMinutes == 0) "Off" else "${selectedMinutes}m",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
+                )
+            }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             START_DELAY_OPTIONS_MINUTES.forEach { minutes ->
@@ -583,6 +897,7 @@ private fun SettingsDropdownPicker(label: String, selectedMinutes: Int, onSelect
 
 @Composable
 private fun GoogleSansFlexCustomizationCard(
+    shape: Shape,
     weightAxis: Float,
     widthAxis: Float,
     roundnessAxis: Float,
@@ -599,70 +914,68 @@ private fun GoogleSansFlexCustomizationCard(
         label = "flexCardChevronRotation"
     )
 
-    ExpressiveCard(modifier = modifier) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(MaterialTheme.shapes.large)
-                .clickable(onClickLabel = if (expanded) "Collapse" else "Expand") { expanded = !expanded }
-                .padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
-                Text(
-                    "Typography",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold
-                )
-                Text(
-                    "Adjust font weight, width, and roundness.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 2.dp)
+    Surface(
+        shape = shape,
+        color = MaterialTheme.colorScheme.surfaceContainer,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 14.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(MaterialTheme.shapes.large)
+                    .clickable(onClickLabel = if (expanded) "Collapse" else "Expand") { expanded = !expanded }
+                    .padding(vertical = 4.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                    Text("Typography Axes", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        "Adjust font weight, width, and roundness",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+                Icon(
+                    imageVector = Icons.Filled.ExpandMore,
+                    contentDescription = null,
+                    modifier = Modifier.graphicsLayer { rotationZ = rotation }
                 )
             }
-            Icon(
-                imageVector = Icons.Filled.ExpandMore,
-                contentDescription = null,
-                modifier = Modifier.graphicsLayer { rotationZ = rotation }
-            )
-        }
-        AnimatedVisibility(
-            visible = expanded,
-            enter = fadeIn(animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)) +
-                expandVertically(animationSpec = spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium)),
-            exit = fadeOut(animationSpec = tween(150)) + shrinkVertically(animationSpec = tween(200))
-        ) {
-            Column(modifier = Modifier.padding(top = 20.dp, start = 8.dp, end = 8.dp)) {
-                Row(modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onReset) {
-                        Text("Reset to default")
+            AnimatedVisibility(
+                visible = expanded,
+                enter = fadeIn(spring(stiffness = Spring.StiffnessMedium)) + expandVertically(),
+                exit = fadeOut(tween(150)) + shrinkVertically()
+            ) {
+                Column(modifier = Modifier.padding(top = 16.dp)) {
+                    Row(modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.End) {
+                        TextButton(onClick = onReset) { Text("Reset to default") }
                     }
+                    AxisSliderRow(
+                        label = "Weight",
+                        value = weightAxis,
+                        range = GoogleSansFlexAxes.WEIGHT_RANGE,
+                        valueLabel = weightAxis.roundToInt().toString(),
+                        onValueChange = onWeightChange
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    AxisSliderRow(
+                        label = "Width",
+                        value = widthAxis,
+                        range = GoogleSansFlexAxes.WIDTH_RANGE,
+                        valueLabel = "${widthAxis.roundToInt()}%",
+                        onValueChange = onWidthChange
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    AxisSliderRow(
+                        label = "Roundness",
+                        value = roundnessAxis,
+                        range = GoogleSansFlexAxes.ROUNDNESS_RANGE,
+                        valueLabel = "${roundnessAxis.roundToInt()}%",
+                        onValueChange = onRoundnessChange
+                    )
                 }
-                AxisSliderRow(
-                    label = "Weight",
-                    value = weightAxis,
-                    range = GoogleSansFlexAxes.WEIGHT_RANGE,
-                    valueLabel = weightAxis.roundToInt().toString(),
-                    onValueChange = onWeightChange
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                AxisSliderRow(
-                    label = "Width",
-                    value = widthAxis,
-                    range = GoogleSansFlexAxes.WIDTH_RANGE,
-                    valueLabel = "${widthAxis.roundToInt()}%",
-                    onValueChange = onWidthChange
-                )
-                Spacer(modifier = Modifier.height(20.dp))
-                AxisSliderRow(
-                    label = "Roundness",
-                    value = roundnessAxis,
-                    range = GoogleSansFlexAxes.ROUNDNESS_RANGE,
-                    valueLabel = "${roundnessAxis.roundToInt()}%",
-                    onValueChange = onRoundnessChange
-                )
             }
         }
     }
@@ -678,7 +991,7 @@ private fun AxisSliderRow(
 ) {
     Column {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
             Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -691,20 +1004,5 @@ private fun AxisSliderRow(
             valueRange = range,
             modifier = Modifier.semantics { contentDescription = "$label: $valueLabel" }
         )
-    }
-}
-
-@Composable
-private fun RowSwitch(title: String, subtitle: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-    ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
-        Switch(checked = checked, onCheckedChange = onCheckedChange)
     }
 }

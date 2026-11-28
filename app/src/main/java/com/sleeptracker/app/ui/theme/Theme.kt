@@ -1,28 +1,31 @@
+@file:OptIn(ExperimentalMaterial3ExpressiveApi::class)
+
 package com.sleeptracker.app.ui.theme
 
 import android.app.Activity
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.MaterialExpressiveTheme
+import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
-import com.sleeptracker.app.data.model.ColorStyle
-import com.sleeptracker.app.data.model.ThemeMode
 import com.google.android.material.color.utilities.DynamicScheme
 import com.google.android.material.color.utilities.Hct
 import com.google.android.material.color.utilities.MaterialDynamicColors
-import com.google.android.material.color.utilities.SchemeNeutral
+import com.google.android.material.color.utilities.SchemeTonalSpot
+import com.sleeptracker.app.data.model.ColorStyle
+import com.sleeptracker.app.data.model.ThemeMode
 
 private fun DynamicScheme.toComposeColorScheme(): ColorScheme {
     val mdc = MaterialDynamicColors()
@@ -78,9 +81,22 @@ private fun getSeedColor(style: ColorStyle): Color = when (style) {
 
 private fun generateScheme(style: ColorStyle, isDark: Boolean): ColorScheme {
     val seed = getSeedColor(style).toArgb()
-    // Using SchemeNeutral as default for reduced chroma per requirements
-    val scheme = SchemeNeutral(Hct.fromInt(seed), isDark, 0.0)
-    return scheme.toComposeColorScheme()
+    return SchemeTonalSpot(Hct.fromInt(seed), isDark, 0.0).toComposeColorScheme()
+}
+
+/** Pure-black surfaces for OLED panels, preserving tonal container contrast hierarchy (LastTrack pattern). */
+private fun ColorScheme.toAmoled(): ColorScheme {
+    val black = Color.Black
+    return copy(
+        background = black,
+        surface = black,
+        surfaceDim = black,
+        surfaceContainerLowest = black,
+        surfaceContainerLow = lerp(surfaceContainerLow, black, 0.72f),
+        surfaceContainer = lerp(surfaceContainer, black, 0.56f),
+        surfaceContainerHigh = lerp(surfaceContainerHigh, black, 0.40f),
+        surfaceContainerHighest = lerp(surfaceContainerHighest, black, 0.25f),
+    )
 }
 
 @Composable
@@ -88,10 +104,10 @@ fun SleepTrackerTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     dynamicColor: Boolean = true,
     colorStyle: ColorStyle = ColorStyle.DYNAMIC,
-    useApplicationFont: Boolean = false,
-    fontWeightAxis: Float = GoogleSansFlexAxes.WEIGHT_MAX,
-    fontWidthAxis: Float = GoogleSansFlexAxes.WIDTH_MAX,
-    fontRoundnessAxis: Float = GoogleSansFlexAxes.ROUNDNESS_MAX,
+    useApplicationFont: Boolean = true,
+    fontWeightAxis: Float = GoogleSansFlexAxes.WEIGHT_DEFAULT,
+    fontWidthAxis: Float = GoogleSansFlexAxes.WIDTH_DEFAULT,
+    fontRoundnessAxis: Float = GoogleSansFlexAxes.ROUNDNESS_DEFAULT,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -111,20 +127,7 @@ fun SleepTrackerTheme(
     }
 
     if (themeMode == ThemeMode.AMOLED) {
-        colorScheme = colorScheme.copy(
-            background = AmoledBlack,
-            surface = AmoledBlack,
-            surfaceDim = AmoledBlack,
-            surfaceContainerLowest = AmoledBlack,
-            surfaceContainerLow = AmoledSurfaceContainerLow,
-            surfaceContainer = AmoledSurfaceContainer,
-            surfaceContainerHigh = AmoledSurfaceContainerHigh,
-            surfaceContainerHighest = AmoledSurfaceContainerHighest,
-            surfaceVariant = AmoledSurfaceVariant,
-            surfaceBright = AmoledSurfaceBright,
-            inverseSurface = AmoledSurfaceContainerHighest,
-            inverseOnSurface = androidx.compose.ui.graphics.Color.White
-        )
+        colorScheme = colorScheme.toAmoled()
     }
 
     val view = LocalView.current
@@ -151,11 +154,11 @@ fun SleepTrackerTheme(
         roundnessAxis = fontRoundnessAxis
     )
 
-    MaterialTheme(
+    MaterialExpressiveTheme(
         colorScheme = colorScheme,
+        motionScheme = MotionScheme.expressive(),
         typography = typography,
         shapes = SleepTrackerShapes,
         content = content
     )
 }
-
