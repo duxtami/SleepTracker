@@ -52,6 +52,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sleeptracker.app.ui.components.CookieBadgeShape
@@ -397,17 +398,13 @@ private fun NightTimelineBar(startEpochMillis: Long, endEpochMillis: Long, awake
 
             val awakeLabel = textMeasurer.measure("Awake", style = labelStyle)
             val asleepLabel = textMeasurer.measure("Asleep", style = labelStyle)
-            androidx.compose.ui.text.drawText(
-                textMeasurer,
-                "Awake",
-                topLeft = androidx.compose.ui.geometry.Offset(chartLeft - awakeLabel.size.width - 8.dp.toPx(), yAwake - awakeLabel.size.height / 2f),
-                style = labelStyle
+            drawText(
+                awakeLabel,
+                topLeft = androidx.compose.ui.geometry.Offset(chartLeft - awakeLabel.size.width - 8.dp.toPx(), yAwake - awakeLabel.size.height / 2f)
             )
-            androidx.compose.ui.text.drawText(
-                textMeasurer,
-                "Asleep",
-                topLeft = androidx.compose.ui.geometry.Offset(chartLeft - asleepLabel.size.width - 8.dp.toPx(), yAsleep - asleepLabel.size.height / 2f),
-                style = labelStyle
+            drawText(
+                asleepLabel,
+                topLeft = androidx.compose.ui.geometry.Offset(chartLeft - asleepLabel.size.width - 8.dp.toPx(), yAsleep - asleepLabel.size.height / 2f)
             )
 
             val path = androidx.compose.ui.graphics.Path()
@@ -466,11 +463,11 @@ private fun NightTimelineBar(startEpochMillis: Long, endEpochMillis: Long, awake
             val startLayout = textMeasurer.measure(startText, style = labelStyle)
             val endLayout = textMeasurer.measure(endText, style = labelStyle)
 
-            androidx.compose.ui.text.drawText(
+            drawText(
                 textLayoutResult = startLayout,
                 topLeft = androidx.compose.ui.geometry.Offset(chartLeft, canvasHeight + 8.dp.toPx())
             )
-            androidx.compose.ui.text.drawText(
+            drawText(
                 textLayoutResult = endLayout,
                 topLeft = androidx.compose.ui.geometry.Offset(canvasWidth - endLayout.size.width, canvasHeight + 8.dp.toPx())
             )

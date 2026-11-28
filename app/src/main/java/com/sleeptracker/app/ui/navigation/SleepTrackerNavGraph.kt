@@ -93,7 +93,7 @@ fun SleepTrackerNavGraph(container: AppContainer) {
                     NavigationRailItem(
                         selected = selected,
                         onClick = { navController.navigateTopLevel(dest.route) },
-                        icon = { Icon(if (selected) dest.selectedIcon else dest.icon, contentDescription = dest.label) },
+                        icon = { Icon(if (selected) dest.selectedIcon else dest.unselectedIcon, contentDescription = dest.label) },
                         label = { Text(dest.label) }
                     )
                 }
