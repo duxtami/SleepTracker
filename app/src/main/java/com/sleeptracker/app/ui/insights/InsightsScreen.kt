@@ -350,7 +350,7 @@ fun WeeklyRhythmSection(state: InsightsUiState) {
                     checked = index == selectedChart,
                     onCheckedChange = { selectedChart = index },
                     shapes = shapes,
-                    colors = ToggleButtonDefaults.toggleButtonColors(
+                    colors = ToggleButtonDefaults.colors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         checkedContainerColor = MaterialTheme.colorScheme.primary,

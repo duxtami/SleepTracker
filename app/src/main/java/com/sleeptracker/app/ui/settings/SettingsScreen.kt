@@ -264,7 +264,7 @@ fun SettingsScreen(
                                         checked = checked,
                                         onCheckedChange = { viewModel.setThemeMode(mode) },
                                         shapes = shapes,
-                                        colors = ToggleButtonDefaults.toggleButtonColors(
+                                        colors = ToggleButtonDefaults.colors(
                                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                             contentColor = MaterialTheme.colorScheme.onSurface,
                                             checkedContainerColor = MaterialTheme.colorScheme.primary,
