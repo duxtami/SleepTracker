@@ -7,33 +7,47 @@ on:
     branches: [ "main" ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
     name: Build and Sign Release APK
     runs-on: ubuntu-latest
+    timeout-minutes: 30
 
     steps:
       - name: Checkout Repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Java JDK
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'zulu'
           java-version: '17'
           cache: 'gradle'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install compile SDK and signing tools
+        run: sdkmanager "platforms;android-37.1" "build-tools;37.0.0"
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
       - name: Build Release APK
-        run: ./gradlew assembleRelease
+        run: ./gradlew assembleRelease --no-daemon --stacktrace
 
       - name: Sign Release APK
         uses: r0adkll/sign-android-release@v1
         id: sign_apk
         env:
-          BUILD_TOOLS_VERSION: '35.0.0'
+          BUILD_TOOLS_VERSION: '37.0.0'
         with:
           releaseDirectory: app/build/outputs/apk/release
           signingKeyBase64: ${{ secrets.SIGNING_KEY }}
@@ -41,8 +55,19 @@ jobs:
           keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
           keyPassword: ${{ secrets.KEY_PASSWORD }}
 
+      - name: Verify and prepare installable APK
+        env:
+          SIGNED_APK: ${{ steps.sign_apk.outputs.signedReleaseFile }}
+        run: |
+          "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$SIGNED_APK"
+          mkdir -p artifacts
+          cp "$SIGNED_APK" artifacts/SleepTracker-v1.1.0.apk
+          cd artifacts
+          sha256sum SleepTracker-v1.1.0.apk > SleepTracker-v1.1.0.apk.sha256
+
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4
         with:
           name: app-release-signed-apk
-          path: ${{ steps.sign_apk.outputs.signedReleaseFile }}
+          path: artifacts/*
+          if-no-files-found: error

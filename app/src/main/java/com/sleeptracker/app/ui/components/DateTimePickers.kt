@@ -11,7 +11,7 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,7 +72,7 @@ fun M3TimePickerDialog(
     val is24Hour = remember { android.text.format.DateFormat.is24HourFormat(context) }
     val state = rememberTimePickerState(initialHour = initialHour, initialMinute = initialMinute, is24Hour = is24Hour)
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainer) {
             Column(modifier = Modifier.padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 Text("Select time", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Spacer(modifier = Modifier.height(16.dp))
@@ -116,10 +116,10 @@ fun DateTimeFieldRow(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.weight(1f)) {
+            FilledTonalButton(onClick = { showDatePicker = true }, modifier = Modifier.weight(1f)) {
                 Text(TimeUtils.formatDate(epochMillis, zoneId.id))
             }
-            OutlinedButton(onClick = { showTimePicker = true }, modifier = Modifier.weight(1f)) {
+            FilledTonalButton(onClick = { showTimePicker = true }, modifier = Modifier.weight(1f)) {
                 Text(TimeUtils.formatTime(epochMillis, zoneId.id))
             }
         }
@@ -167,7 +167,7 @@ fun TimeFieldButton(
     Column(modifier = modifier, horizontalAlignment = horizontalAlignment) {
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Spacer(modifier = Modifier.height(6.dp))
-        OutlinedButton(onClick = { showTimePicker = true }) {
+        FilledTonalButton(onClick = { showTimePicker = true }) {
             Text(String.format("%02d:%02d", hour, minute))
         }
     }

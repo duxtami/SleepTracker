@@ -117,7 +117,9 @@ fun InsightsScreen(
                                 } else null,
                                 label = { Text(range.label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
                                 shape = CircleShape,
+                                border = null,
                                 colors = FilterChipDefaults.filterChipColors(
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -414,11 +416,7 @@ fun WeeklyRhythmSection(state: InsightsUiState) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(
-                    MaterialTheme.colorScheme.surfaceContainerLow,
-                    shape = MaterialTheme.shapes.large
-                )
-                .padding(16.dp)
+                .padding(vertical = 16.dp)
         ) {
             BarChart(
                 data = finalData,

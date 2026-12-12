@@ -49,8 +49,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -72,6 +70,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sleeptracker.app.data.model.Mood
+import com.sleeptracker.app.ui.components.AppTextField
 import com.sleeptracker.app.ui.components.CookieBadgeShape
 import com.sleeptracker.app.ui.components.ExpressiveCard
 import com.sleeptracker.app.ui.components.ExpressiveIconBadge
@@ -164,9 +163,9 @@ fun SleepScreen(
                 ),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
-                // ── Expressive Hero Card (LastTrack & Gramly inspired) ──
+                // Page-level sleep action, without an enclosing card.
                 item {
-                    SleepHeroCard(
+                    SleepHero(
                         greeting = state.greeting,
                         phase = state.phase,
                         onStart = { requestStart() },
@@ -197,10 +196,9 @@ fun SleepScreen(
                         containerColor = MaterialTheme.colorScheme.surfaceContainer,
                         contentPadding = PaddingValues(18.dp)
                     ) {
-                        Row(
+                        Column(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
@@ -261,8 +259,8 @@ fun SleepScreen(
                     item {
                         val debt = state.recentSleepDebtMinutes
                         val isSignificant = debt >= 60
-                        val containerColor = if (isSignificant) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.tertiaryContainer
-                        val contentColor = if (isSignificant) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onTertiaryContainer
+                        val containerColor = MaterialTheme.colorScheme.surfaceContainer
+                        val contentColor = if (isSignificant) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.tertiary
 
                         ExpressiveCard(
                             shape = GroupedItemShapes.Bottom,
@@ -351,7 +349,7 @@ fun SleepScreen(
                                 label = "Duration",
                                 value = TimeUtils.formatDurationShort(last.durationMillis),
                                 shape = GroupedItemShapes.Bottom,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                 modifier = Modifier.weight(1f)
                             )
                             if (state.settings.showAwakeDuration) {
@@ -359,7 +357,7 @@ fun SleepScreen(
                                     label = "Awake for",
                                     value = state.awakeSinceWakeMillis?.let { TimeUtils.formatDurationShort(it) } ?: "—",
                                     shape = GroupedItemShapes.Bottom,
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -392,7 +390,7 @@ fun SleepScreen(
 }
 
 @Composable
-private fun SleepHeroCard(
+private fun SleepHero(
     greeting: String,
     phase: TrackingPhase,
     onStart: () -> Unit,
@@ -402,139 +400,124 @@ private fun SleepHeroCard(
     onAddNote: () -> Unit,
 ) {
     val isTracking = phase is TrackingPhase.Tracking
-    val containerColor = if (isTracking) {
-        MaterialTheme.colorScheme.primaryContainer
-    } else {
-        MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val contentColor = if (isTracking) {
-        MaterialTheme.colorScheme.onPrimaryContainer
-    } else {
-        MaterialTheme.colorScheme.onSurface
-    }
+    val contentColor = MaterialTheme.colorScheme.onSurface
 
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = containerColor,
-        contentColor = contentColor,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
-            Icon(
-                imageVector = Icons.Filled.NightsStay,
-                contentDescription = null,
-                tint = contentColor.copy(alpha = 0.06f),
-                modifier = Modifier
-                    .align(Alignment.TopEnd)
-                    .size(176.dp)
-                    .offset(x = 34.dp, y = (-18).dp)
-                    .rotate(-14f)
-            )
+    // Keep the primary sleep action directly on the page, above the shared tonal cards.
+    Box(modifier = Modifier.fillMaxWidth()) {
+        Icon(
+            imageVector = Icons.Filled.NightsStay,
+            contentDescription = null,
+            tint = contentColor.copy(alpha = 0.06f),
+            modifier = Modifier
+                .align(Alignment.TopEnd)
+                .size(176.dp)
+                .offset(x = 34.dp, y = (-18).dp)
+                .rotate(-14f)
+        )
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(22.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(14.dp)
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 6.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(14.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                        ) {
-                            Text(
-                                text = when (phase) {
-                                    is TrackingPhase.Tracking -> if (phase.session.isPaused) "Paused" else "Tracking Active"
-                                    is TrackingPhase.Waiting -> "Starting Soon"
-                                    else -> "Ready to Rest"
-                                },
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isTracking) contentColor else MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                            )
-                        }
-                        Spacer(Modifier.height(8.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    ) {
                         Text(
-                            text = greeting,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold
+                            text = when (phase) {
+                                is TrackingPhase.Tracking -> if (phase.session.isPaused) "Paused" else "Tracking Active"
+                                is TrackingPhase.Waiting -> "Starting Soon"
+                                else -> "Ready to Rest"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                         )
                     }
-                    ExpressiveIconBadge(
-                        icon = Icons.Filled.Bedtime,
-                        containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                        contentColor = if (isTracking) contentColor else MaterialTheme.colorScheme.primary,
-                        shape = CookieBadgeShape,
-                        size = 50.dp,
-                        iconSize = 24.dp
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = greeting,
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.Bold
                     )
                 }
+                ExpressiveIconBadge(
+                    icon = Icons.Filled.Bedtime,
+                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
+                    contentColor = MaterialTheme.colorScheme.primary,
+                    shape = CookieBadgeShape,
+                    size = 50.dp,
+                    iconSize = 24.dp
+                )
+            }
 
-                when (phase) {
-                    is TrackingPhase.Waiting -> {
-                        WaitingCountdown(remainingMillis = phase.remainingMillis, onCancel = onCancelWaiting)
-                    }
-                    else -> {
-                        SleepOrb(
-                            isActive = isTracking,
-                            size = 204.dp,
-                            onClick = {
-                                if (isTracking) onEndRequest() else onStart()
-                            }
+            when (phase) {
+                is TrackingPhase.Waiting -> {
+                    WaitingCountdown(remainingMillis = phase.remainingMillis, onCancel = onCancelWaiting)
+                }
+                else -> {
+                    SleepOrb(
+                        isActive = isTracking,
+                        size = 204.dp,
+                        onClick = {
+                            if (isTracking) onEndRequest() else onStart()
+                        }
+                    )
+                    if (phase is TrackingPhase.Tracking) {
+                        Text(
+                            text = TimeUtils.formatDurationClock(phase.session.durationMillis),
+                            style = MaterialTheme.typography.displaySmall,
+                            fontWeight = FontWeight.Bold
                         )
-                        if (phase is TrackingPhase.Tracking) {
-                            Text(
-                                text = TimeUtils.formatDurationClock(phase.session.durationMillis),
-                                style = MaterialTheme.typography.displaySmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Row(
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.fillMaxWidth()
+                        Row(
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            val endSource = remember { MutableInteractionSource() }
+                            Button(
+                                onClick = onEndRequest,
+                                interactionSource = endSource,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .expressivePress(endSource)
                             ) {
-                                val endSource = remember { MutableInteractionSource() }
-                                Button(
-                                    onClick = onEndRequest,
-                                    interactionSource = endSource,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = MaterialTheme.colorScheme.errorContainer,
-                                        contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                    ),
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .expressivePress(endSource)
-                                ) {
-                                    Icon(Icons.Filled.StopCircle, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
-                                    Text("End Sleep", fontWeight = FontWeight.Bold)
-                                }
+                                Icon(Icons.Filled.StopCircle, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                                Text("End Sleep", fontWeight = FontWeight.Bold)
+                            }
 
-                                val pauseSource = remember { MutableInteractionSource() }
-                                FilledTonalButton(
-                                    onClick = { onPauseToggle(phase.session.isPaused) },
-                                    interactionSource = pauseSource,
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .expressivePress(pauseSource)
-                                ) {
-                                    Icon(
-                                        if (phase.session.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                                        contentDescription = null,
-                                        modifier = Modifier.padding(end = 6.dp).size(18.dp)
-                                    )
-                                    Text(if (phase.session.isPaused) "Resume" else "Pause", fontWeight = FontWeight.SemiBold)
-                                }
+                            val pauseSource = remember { MutableInteractionSource() }
+                            FilledTonalButton(
+                                onClick = { onPauseToggle(phase.session.isPaused) },
+                                interactionSource = pauseSource,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .expressivePress(pauseSource)
+                            ) {
+                                Icon(
+                                    if (phase.session.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 6.dp).size(18.dp)
+                                )
+                                Text(if (phase.session.isPaused) "Resume" else "Pause", fontWeight = FontWeight.SemiBold)
                             }
-                            OutlinedButton(onClick = onAddNote, modifier = Modifier.fillMaxWidth()) {
-                                Icon(Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
-                                Text("Add Note")
-                            }
+                        }
+                        FilledTonalButton(onClick = onAddNote, modifier = Modifier.fillMaxWidth()) {
+                            Icon(Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                            Text("Add Note")
                         }
                     }
                 }
@@ -545,31 +528,29 @@ private fun SleepHeroCard(
 
 @Composable
 private fun WaitingCountdown(remainingMillis: Long, onCancel: () -> Unit) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Surface(
-            shape = MaterialTheme.shapes.extraLarge,
-            color = MaterialTheme.colorScheme.secondaryContainer,
-            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-        ) {
-            Column(
-                modifier = Modifier.padding(horizontal = 32.dp, vertical = 32.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Icon(Icons.Filled.Schedule, contentDescription = null, modifier = Modifier.size(28.dp))
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    text = TimeUtils.formatDurationClock(remainingMillis).removePrefix("00:"),
-                    style = MaterialTheme.typography.displayMedium,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = "until sleep tracking begins",
-                    style = MaterialTheme.typography.bodyMedium
-                )
-            }
-        }
+    Column(
+        modifier = Modifier.padding(vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(
+            Icons.Filled.Schedule,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(28.dp)
+        )
+        Spacer(Modifier.height(8.dp))
+        Text(
+            text = TimeUtils.formatDurationClock(remainingMillis).removePrefix("00:"),
+            style = MaterialTheme.typography.displayMedium,
+            fontWeight = FontWeight.Bold
+        )
+        Text(
+            text = "until sleep tracking begins",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
         Spacer(modifier = Modifier.height(14.dp))
-        OutlinedButton(onClick = onCancel) {
+        FilledTonalButton(onClick = onCancel) {
             Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
             Text("Cancel")
         }
@@ -633,7 +614,7 @@ private fun EndSessionSheet(onDismiss: () -> Unit, onConfirm: (Mood?, String?, I
             QualityStars(quality = quality, onChange = { quality = it })
 
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
+            AppTextField(
                 value = notes,
                 onValueChange = { notes = it },
                 label = { Text("Notes (optional)") },
@@ -661,7 +642,7 @@ private fun AddNoteSheet(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
         Column(modifier = Modifier.padding(24.dp).padding(bottom = 24.dp)) {
             Text("Add a note", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
+            AppTextField(
                 value = text,
                 onValueChange = { text = it },
                 label = { Text("What's on your mind?") },
@@ -671,6 +652,7 @@ private fun AddNoteSheet(onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
             Spacer(modifier = Modifier.height(20.dp))
             Button(
                 onClick = { if (text.isNotBlank()) onConfirm(text) },
+                enabled = text.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text("Save Note", fontWeight = FontWeight.Bold)

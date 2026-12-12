@@ -160,6 +160,7 @@ fun ExpressiveCard(
             modifier = modifier.fillMaxWidth(),
             shape = shape,
             colors = CardDefaults.cardColors(containerColor = containerColor),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
         ) {
             Column(modifier = Modifier.padding(contentPadding), content = content)
         }
@@ -168,6 +169,7 @@ fun ExpressiveCard(
             modifier = modifier.fillMaxWidth(),
             shape = shape,
             colors = CardDefaults.cardColors(containerColor = containerColor),
+            elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         ) {
             Column(modifier = Modifier.padding(contentPadding), content = content)
         }
@@ -180,8 +182,8 @@ fun StatCard(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    shape: Shape = MaterialTheme.shapes.large,
-    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    shape: Shape = MaterialTheme.shapes.extraLarge,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainer,
     caption: String? = null
 ) {
     ExpressiveCard(

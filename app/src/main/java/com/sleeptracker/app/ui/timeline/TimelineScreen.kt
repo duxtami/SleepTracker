@@ -55,7 +55,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -97,6 +96,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import com.sleeptracker.app.data.datastore.START_DELAY_OPTIONS_MINUTES
 import com.sleeptracker.app.data.model.Mood
 import com.sleeptracker.app.data.model.SleepSession
+import com.sleeptracker.app.ui.components.AppTextField
 import com.sleeptracker.app.ui.components.CookieBadgeShape
 import com.sleeptracker.app.ui.components.DateTimeFieldRow
 import com.sleeptracker.app.ui.components.ExpressiveIconBadge
@@ -233,7 +233,7 @@ fun TimelineScreen(
                         LaunchedEffect(searchExpanded) {
                             if (searchExpanded) focusRequester.requestFocus()
                         }
-                        OutlinedTextField(
+                        AppTextField(
                             value = state.searchQuery,
                             onValueChange = { viewModel.updateSearch(it) },
                             modifier = Modifier
@@ -841,7 +841,7 @@ internal fun SessionEditorSheet(
                     onDismissRequest = { showCustomDelayDialog = false },
                     title = { Text("Custom value") },
                     text = {
-                        OutlinedTextField(
+                        AppTextField(
                             value = customValue,
                             onValueChange = { customValue = it.filter { char -> char.isDigit() } },
                             label = { Text("Minutes") },
@@ -864,19 +864,17 @@ internal fun SessionEditorSheet(
             }
 
             Spacer(modifier = Modifier.height(16.dp))
-            OutlinedTextField(
+            AppTextField(
                 value = notes,
                 onValueChange = { notes = it },
                 label = { Text("Notes") },
-                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(12.dp))
-            OutlinedTextField(
+            AppTextField(
                 value = tagsText,
                 onValueChange = { tagsText = it },
                 label = { Text("Tags (comma separated)") },
-                shape = MaterialTheme.shapes.medium,
                 modifier = Modifier.fillMaxWidth()
             )
 
@@ -943,6 +941,11 @@ internal fun SessionEditorSheet(
                         Text("Smart Analyze (merge short wake-ups)", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f).padding(end = 16.dp))
                         androidx.compose.material3.Switch(
                             checked = smartAnalyzeEnabled,
+                            colors = androidx.compose.material3.SwitchDefaults.colors(
+                                uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                uncheckedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                                disabledUncheckedBorderColor = androidx.compose.ui.graphics.Color.Transparent
+                            ),
                             onCheckedChange = {
                                 smartAnalyzeEnabled = it
                                 recentPeriods = BedtimeDetector.findRecentScreenOffPeriods(context, settings, smartAnalyzeEnabled)

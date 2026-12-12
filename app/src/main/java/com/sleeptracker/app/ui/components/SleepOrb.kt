@@ -11,11 +11,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -25,6 +27,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextAlign
 import androidx.core.graphics.ColorUtils
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -77,31 +81,24 @@ fun SleepOrb(
         label = "morph"
     )
 
-    // Follows whatever accent color is active - Lavender, Teal, Sunset, Forest, Rose, or a
-    // generated Dynamic/Material You color - by deriving both gradient stops from
-    // colorScheme.primary itself, rather than fixed hex constants. Blending toward black/white
-    // (instead of reading other roles like tertiary or primaryContainer) is deliberate: this
-    // app's non-dynamic color styles only override the `primary` role and leave the rest of
-    // the scheme at Material's baseline defaults (see Theme.kt), so primary is the one role
-    // guaranteed to reflect the selected style in every case, dynamic or not.
-    //
-    // Both states blend only toward BLACK, never toward white/pale: blending toward white
-    // desaturates and lightens a color, which is exactly what read as "washed out" in the
-    // active state before. Keeping both stops in the same darker-tint family - just shifted
-    // to be more vivid overall while active - keeps the active visualization at least as rich
-    // as idle, while still reading as clearly different (more saturated/awake-feeling).
+    // Preserve the selected accent while keeping the label readable on pale dynamic colors.
     val primary = MaterialTheme.colorScheme.primary
-    val startColor = if (isActive) primary else lerp(primary, Color.Black, 0.55f)
-    val endColor = if (isActive) lerp(primary, Color.Black, 0.22f) else lerp(primary, Color.Black, 0.15f)
-
-    val endColorArgb = endColor.toArgb()
-    val textColor = Color.White
+    val startColor = remember(primary, isActive) {
+        readableOrbColor(if (isActive) primary else lerp(primary, Color.Black, 0.55f))
+    }
+    val endColor = remember(primary, isActive) {
+        readableOrbColor(lerp(primary, Color.Black, if (isActive) 0.22f else 0.15f))
+    }
 
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .clickable(onClick = onClick),
+            .clickable(
+                role = Role.Button,
+                onClickLabel = if (isActive) "End sleep session" else "Start sleep session",
+                onClick = onClick
+            ),
         contentAlignment = Alignment.Center
     ) {
         Canvas(modifier = Modifier.size(size)) {
@@ -154,7 +151,25 @@ fun SleepOrb(
         Text(
             text = if (isActive) "Tap to end" else "Tap to sleep",
             style = MaterialTheme.typography.titleMedium,
-            color = textColor
+            color = Color.White,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = size * 0.62f)
         )
     }
+}
+
+/** Darken only as far as needed to maintain 4.5:1 contrast with the white action label. */
+private fun readableOrbColor(color: Color): Color {
+    val white = Color.White.toArgb()
+    val source = color.toArgb()
+    if (ColorUtils.calculateContrast(white, source) >= 4.5) return color
+
+    var lower = 0f
+    var upper = 1f
+    repeat(12) {
+        val amount = (lower + upper) / 2f
+        val candidate = ColorUtils.blendARGB(source, android.graphics.Color.BLACK, amount)
+        if (ColorUtils.calculateContrast(white, candidate) >= 4.5) upper = amount else lower = amount
+    }
+    return Color(ColorUtils.blendARGB(source, android.graphics.Color.BLACK, upper))
 }

@@ -35,7 +35,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -181,15 +181,11 @@ fun SessionDetailsScreen(viewModel: SessionDetailsViewModel, onBack: () -> Unit,
                                 StatCard(
                                     label = "Start",
                                     value = TimeUtils.formatTime(session.startEpochMillis),
-                                    shape = MaterialTheme.shapes.medium,
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f),
                                     modifier = Modifier.weight(1f)
                                 )
                                 StatCard(
                                     label = "End",
                                     value = session.endEpochMillis?.let { TimeUtils.formatTime(it) } ?: "—",
-                                    shape = MaterialTheme.shapes.medium,
-                                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = 0.7f),
                                     modifier = Modifier.weight(1f)
                                 )
                             }
@@ -306,7 +302,7 @@ fun SessionDetailsScreen(viewModel: SessionDetailsViewModel, onBack: () -> Unit,
                 item {
                     Spacer(Modifier.height(16.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                        OutlinedButton(onClick = { showEditSheet = true }, modifier = Modifier.weight(1f)) {
+                        FilledTonalButton(onClick = { showEditSheet = true }, modifier = Modifier.weight(1f)) {
                             Icon(Icons.Filled.Edit, contentDescription = null, modifier = Modifier.padding(end = 8.dp).size(18.dp))
                             Text("Edit", fontWeight = FontWeight.SemiBold)
                         }

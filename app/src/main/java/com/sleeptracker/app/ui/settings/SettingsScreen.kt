@@ -64,14 +64,14 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
@@ -109,6 +109,7 @@ import androidx.compose.ui.unit.dp
 import com.sleeptracker.app.data.datastore.START_DELAY_OPTIONS_MINUTES
 import com.sleeptracker.app.data.model.ColorStyle
 import com.sleeptracker.app.data.model.ThemeMode
+import com.sleeptracker.app.ui.components.AppTextField
 import com.sleeptracker.app.ui.components.ExpressiveIconBadge
 import com.sleeptracker.app.ui.components.ExpressiveSnackbarHost
 import com.sleeptracker.app.ui.components.SleepTrackerLogoBadge
@@ -338,6 +339,11 @@ fun SettingsScreen(
                                                 selected = settings.colorStyle == style,
                                                 onClick = { viewModel.setColorStyle(style) },
                                                 shape = CircleShape,
+                                                border = null,
+                                                colors = FilterChipDefaults.filterChipColors(
+                                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                                    selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer
+                                                ),
                                                 label = { Text(style.name.lowercase().replaceFirstChar { it.uppercase() }) },
                                                 leadingIcon = {
                                                     Box(
@@ -450,8 +456,8 @@ fun SettingsScreen(
                 item {
                     Surface(
                         shape = GroupedItemShapes.Bottom,
-                        color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
-                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -596,10 +602,10 @@ fun SettingsScreen(
                         Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text("Import Backup", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-                                OutlinedButton(onClick = { importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/*")) }, modifier = Modifier.weight(1f)) {
+                                FilledTonalButton(onClick = { importCsvLauncher.launch(arrayOf("text/csv", "text/comma-separated-values", "text/*")) }, modifier = Modifier.weight(1f)) {
                                     Text("Import CSV")
                                 }
-                                OutlinedButton(onClick = { importJsonLauncher.launch(arrayOf("application/json")) }, modifier = Modifier.weight(1f)) {
+                                FilledTonalButton(onClick = { importJsonLauncher.launch(arrayOf("application/json")) }, modifier = Modifier.weight(1f)) {
                                     Text("Import JSON")
                                 }
                             }
@@ -615,7 +621,7 @@ fun SettingsScreen(
                 item {
                     Surface(
                         shape = GroupedItemShapes.Top,
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        color = MaterialTheme.colorScheme.surfaceContainer,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(
@@ -798,6 +804,11 @@ private fun ExpressiveSwitchContent(
             Switch(
                 checked = checked,
                 onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    uncheckedTrackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                    uncheckedBorderColor = Color.Transparent,
+                    disabledUncheckedBorderColor = Color.Transparent
+                ),
                 thumbContent = {
                     Icon(
                         imageVector = if (checked) Icons.Filled.Check else Icons.Filled.Close,
@@ -872,7 +883,7 @@ private fun SettingsDropdownPicker(
             onDismissRequest = { showCustomDialog = false },
             title = { Text("Custom value") },
             text = {
-                OutlinedTextField(
+                AppTextField(
                     value = customValue,
                     onValueChange = { customValue = it.filter { char -> char.isDigit() } },
                     label = { Text("Minutes") },

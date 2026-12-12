@@ -80,7 +80,7 @@ fun SleepTrackerNavGraph(container: AppContainer) {
     val density = LocalDensity.current
     var navBarHeight by remember { mutableStateOf(0.dp) }
     var navBarWidth by remember { mutableStateOf(0.dp) }
-    val reservedBottomSpace: Dp = if (showNav && !wide) navBarHeight + NavBarBottomOffset else 0.dp
+    val reservedBottomSpace: Dp = if (showNav && !wide) navBarHeight else 0.dp
 
     val openSettings = { navController.navigateTopLevel(Destination.SETTINGS.route) }
 
@@ -192,14 +192,14 @@ fun SleepTrackerNavGraph(container: AppContainer) {
                     onBack = { navController.popBackStack() },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .navigationBarsPadding()
-                        .padding(bottom = NavBarBottomOffset)
                         .onGloballyPositioned { coordinates ->
                             with(density) {
                                 navBarHeight = coordinates.size.height.toDp()
                                 navBarWidth = coordinates.size.width.toDp()
                             }
                         }
+                        .navigationBarsPadding()
+                        .padding(bottom = NavBarBottomOffset)
                 )
             }
         }
