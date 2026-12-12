@@ -6,6 +6,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -17,14 +19,11 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -33,7 +32,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -54,6 +52,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Scaffold
@@ -98,22 +97,25 @@ import com.sleeptracker.app.data.datastore.START_DELAY_OPTIONS_MINUTES
 import com.sleeptracker.app.data.model.Mood
 import com.sleeptracker.app.data.model.SleepSession
 import com.sleeptracker.app.ui.components.AppTextField
+import com.sleeptracker.app.ui.components.CookieBadgeShape
 import com.sleeptracker.app.ui.components.DateTimeFieldRow
 import com.sleeptracker.app.ui.components.ExpressiveIconBadge
 import com.sleeptracker.app.ui.components.ExpressiveSnackbarHost
-import com.sleeptracker.app.ui.components.PageHeader
+import com.sleeptracker.app.ui.navigation.LocalBottomBarSpace
+import com.sleeptracker.app.ui.navigation.LocalNavBarWidth
 import com.sleeptracker.app.ui.theme.GroupedItemShapes
 import com.sleeptracker.app.util.BedtimeDetector
 import com.sleeptracker.app.util.TimeUtils
-import java.time.ZoneId
 import kotlinx.coroutines.launch
+import java.time.ZoneId
 
 @Composable
 fun TimelineScreen(
     viewModel: TimelineViewModel,
     onOpenDetails: (Long) -> Unit,
     onOpenSettings: () -> Unit = {},
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    addRequestTrigger: Int = 0
 ) {
     val state by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -125,6 +127,14 @@ fun TimelineScreen(
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<Long>()) }
     var searchExpanded by remember { mutableStateOf(false) }
+
+    var lastHandledAddTrigger by remember { mutableStateOf(addRequestTrigger) }
+    LaunchedEffect(addRequestTrigger) {
+        if (addRequestTrigger != lastHandledAddTrigger) {
+            lastHandledAddTrigger = addRequestTrigger
+            showAddSheet = true
+        }
+    }
 
     fun exitSelectionMode() {
         selectionMode = false
@@ -148,6 +158,8 @@ fun TimelineScreen(
         }
     }
 
+    val bottomBarSpace = LocalBottomBarSpace.current
+    val navBarWidth = LocalNavBarWidth.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val totalCount = state.groups.sumOf { it.sessions.size }
 
@@ -156,13 +168,13 @@ fun TimelineScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+            contentWindowInsets = WindowInsets(0),
             containerColor = MaterialTheme.colorScheme.background,
             topBar = {
-                PageHeader(
+                LargeFlexibleTopAppBar(
                     title = {
                         Text(
-                            if (selectionMode) "${selectedIds.size} selected" else "Timeline",
+                            if (selectionMode) "${selectedIds.size} selected" else "History",
                             fontWeight = FontWeight.Bold
                         )
                     },
@@ -188,9 +200,6 @@ fun TimelineScreen(
                                 Icon(Icons.Filled.Delete, contentDescription = "Delete selected")
                             }
                         } else {
-                            IconButton(onClick = { showAddSheet = true }) {
-                                Icon(Icons.Filled.Add, contentDescription = "Add sleep entry")
-                            }
                             IconButton(onClick = { searchExpanded = !searchExpanded }) {
                                 Icon(
                                     if (searchExpanded) Icons.Filled.Close else Icons.Filled.Search,
@@ -258,7 +267,8 @@ fun TimelineScreen(
                     if (state.groups.isEmpty()) {
                         Box(
                             modifier = Modifier
-                                .fillMaxSize(),
+                                .fillMaxSize()
+                                .padding(bottom = bottomBarSpace),
                             contentAlignment = Alignment.Center
                         ) {
                             Column(
@@ -270,7 +280,7 @@ fun TimelineScreen(
                                     icon = Icons.Filled.Bedtime,
                                     containerColor = MaterialTheme.colorScheme.secondaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    shape = CircleShape,
+                                    shape = CookieBadgeShape,
                                     size = 76.dp,
                                     iconSize = 36.dp
                                 )
@@ -292,7 +302,7 @@ fun TimelineScreen(
                                 start = 16.dp,
                                 end = 16.dp,
                                 top = 8.dp,
-                                bottom = 28.dp
+                                bottom = bottomBarSpace + 28.dp
                             ),
                             verticalArrangement = Arrangement.spacedBy(3.dp)
                         ) {
@@ -391,10 +401,8 @@ fun TimelineScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 8.dp)
-                .widthIn(max = 560.dp)
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
+                .padding(bottom = bottomBarSpace + 8.dp)
+                .width(navBarWidth.coerceAtLeast(280.dp))
         )
     }
 
@@ -511,8 +519,9 @@ private fun SessionCardContent(session: SleepSession, leadingSelectionIcon: Bool
         horizontalArrangement = Arrangement.spacedBy(14.dp),
         verticalAlignment = Alignment.Top
     ) {
+        // Scalloped badge inspired by LastTrack's FormatBadge
         Surface(
-            shape = CircleShape,
+            shape = CookieBadgeShape,
             color = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
             modifier = Modifier.size(50.dp)

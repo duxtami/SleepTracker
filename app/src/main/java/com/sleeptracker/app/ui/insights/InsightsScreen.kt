@@ -42,12 +42,13 @@ import androidx.compose.ui.unit.dp
 import com.sleeptracker.app.ui.components.BarChart
 import com.sleeptracker.app.ui.components.BarData
 import com.sleeptracker.app.ui.components.ChartStyle
+import com.sleeptracker.app.ui.components.CookieBadgeShape
 import com.sleeptracker.app.ui.components.ExpressiveCard
 import com.sleeptracker.app.ui.components.ExpressiveIconBadge
 import com.sleeptracker.app.ui.components.HeatmapGrid
-import com.sleeptracker.app.ui.components.PageHeader
 import com.sleeptracker.app.ui.components.SectionHeader
 import com.sleeptracker.app.ui.components.StatCard
+import com.sleeptracker.app.ui.navigation.LocalBottomBarSpace
 import com.sleeptracker.app.ui.theme.GroupedItemShapes
 import com.sleeptracker.app.util.TimeUtils
 import java.time.Instant
@@ -63,14 +64,15 @@ fun InsightsScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsState()
+    val bottomBarSpace = LocalBottomBarSpace.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
+        contentWindowInsets = WindowInsets(0),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            PageHeader(
+            LargeFlexibleTopAppBar(
                 title = { Text("Insights", fontWeight = FontWeight.Bold) },
                 subtitle = { Text("Trends, rhythm & sleep consistency") },
                 actions = {
@@ -93,7 +95,7 @@ fun InsightsScreen(
                     start = 16.dp,
                     end = 16.dp,
                     top = 8.dp,
-                    bottom = 28.dp
+                    bottom = bottomBarSpace + 28.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier
@@ -211,7 +213,7 @@ fun HeroStat(state: InsightsUiState) {
                     icon = Icons.Filled.Bedtime,
                     containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    shape = CircleShape,
+                    shape = CookieBadgeShape,
                     size = 64.dp,
                     iconSize = 30.dp
                 )
@@ -688,7 +690,7 @@ fun EmptyState() {
             icon = Icons.Default.NightsStay,
             containerColor = MaterialTheme.colorScheme.secondaryContainer,
             contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-            shape = CircleShape,
+            shape = CookieBadgeShape,
             size = 84.dp,
             iconSize = 38.dp
         )
