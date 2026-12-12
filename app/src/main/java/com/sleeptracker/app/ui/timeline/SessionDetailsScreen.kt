@@ -30,12 +30,11 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -55,9 +54,9 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.sleeptracker.app.ui.components.CookieBadgeShape
 import com.sleeptracker.app.ui.components.ExpressiveCard
 import com.sleeptracker.app.ui.components.ExpressiveIconBadge
+import com.sleeptracker.app.ui.components.PageHeader
 import com.sleeptracker.app.ui.components.SectionHeader
 import com.sleeptracker.app.ui.components.StatCard
 import com.sleeptracker.app.ui.theme.GroupedItemShapes
@@ -90,7 +89,7 @@ fun SessionDetailsScreen(viewModel: SessionDetailsViewModel, onBack: () -> Unit,
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            LargeFlexibleTopAppBar(
+            PageHeader(
                 title = { Text("Sleep details", fontWeight = FontWeight.Bold) },
                 subtitle = {
                     val session = state.session
@@ -171,7 +170,7 @@ fun SessionDetailsScreen(viewModel: SessionDetailsViewModel, onBack: () -> Unit,
                                     icon = Icons.Filled.Bedtime,
                                     containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    shape = CookieBadgeShape,
+                                    shape = CircleShape,
                                     size = 56.dp,
                                     iconSize = 26.dp
                                 )

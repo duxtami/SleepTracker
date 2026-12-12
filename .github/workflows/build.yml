@@ -63,9 +63,9 @@ jobs:
         run: |
           "$ANDROID_HOME/build-tools/37.0.0/apksigner" verify --verbose "$SIGNED_APK"
           mkdir -p artifacts
-          cp "$SIGNED_APK" artifacts/SleepTracker-v1.1.0.apk
+          cp "$SIGNED_APK" artifacts/SleepTracker-v1.1.1.apk
           cd artifacts
-          sha256sum SleepTracker-v1.1.0.apk > SleepTracker-v1.1.0.apk.sha256
+          sha256sum SleepTracker-v1.1.1.apk > SleepTracker-v1.1.1.apk.sha256
 
       - name: Upload Signed APK
         uses: actions/upload-artifact@v4

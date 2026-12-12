@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -27,10 +27,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -38,46 +35,9 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.sleeptracker.app.R
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.min
-import kotlin.math.sin
-
-val CookieBadgeShape = ScallopedShape(lobes = 8, depth = 0.14f)
-
-/** Signature Material 3 Expressive scalloped "cookie" silhouette. */
-class ScallopedShape(
-    private val lobes: Int = 8,
-    private val depth: Float = 0.14f,
-) : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: LayoutDirection,
-        density: Density,
-    ): Outline {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val base = min(cx, cy)
-        val rMid = base * (1f - depth / 2f)
-        val amp = base * depth / 2f
-        val steps = 240
-        val path = Path()
-        for (i in 0..steps) {
-            val angle = (i.toFloat() / steps * 2f * PI - PI / 2f).toFloat()
-            val r = rMid + amp * cos(lobes * angle)
-            val x = cx + r * cos(angle)
-            val y = cy + r * sin(angle)
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        path.close()
-        return Outline.Generic(path)
-    }
-}
 
 /** Springy press feedback matching MotionScheme.expressive(). */
 fun Modifier.expressivePress(
@@ -96,7 +56,7 @@ fun Modifier.expressivePress(
     }
 }
 
-/** SleepTracker's scalloped brand emblem. */
+/** Circular app emblem for the About section. */
 @Composable
 fun SleepTrackerLogoBadge(
     size: Dp,
@@ -104,7 +64,7 @@ fun SleepTrackerLogoBadge(
     modifier: Modifier = Modifier,
 ) {
     Surface(
-        shape = CookieBadgeShape,
+        shape = CircleShape,
         color = containerColor,
         modifier = modifier.size(size),
     ) {
@@ -121,7 +81,7 @@ fun SleepTrackerLogoBadge(
     }
 }
 
-/** Rounded expressive icon container matching LastTrack's IconBadge pattern. */
+/** Shared circular badge for decorative icons. */
 @Composable
 fun ExpressiveIconBadge(
     icon: ImageVector,
@@ -129,7 +89,7 @@ fun ExpressiveIconBadge(
     contentColor: Color,
     size: Dp = 42.dp,
     iconSize: Dp = 22.dp,
-    shape: Shape = RoundedCornerShape(14.dp),
+    shape: Shape = CircleShape,
     modifier: Modifier = Modifier,
 ) {
     Surface(

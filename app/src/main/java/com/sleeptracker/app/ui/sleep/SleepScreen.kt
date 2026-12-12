@@ -16,21 +16,21 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bedtime
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Flag
-import androidx.compose.material.icons.filled.NightsStay
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Schedule
@@ -53,7 +53,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -65,21 +65,19 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.sleeptracker.app.data.model.Mood
 import com.sleeptracker.app.ui.components.AppTextField
-import com.sleeptracker.app.ui.components.CookieBadgeShape
 import com.sleeptracker.app.ui.components.ExpressiveCard
 import com.sleeptracker.app.ui.components.ExpressiveIconBadge
 import com.sleeptracker.app.ui.components.ExpressiveSnackbarHost
+import com.sleeptracker.app.ui.components.PageHeader
 import com.sleeptracker.app.ui.components.SleepOrb
-import com.sleeptracker.app.ui.components.SleepTrackerLogoBadge
 import com.sleeptracker.app.ui.components.StatCard
 import com.sleeptracker.app.ui.components.expressivePress
-import com.sleeptracker.app.ui.navigation.LocalBottomBarSpace
 import com.sleeptracker.app.ui.theme.GroupedItemShapes
 import com.sleeptracker.app.util.TimeUtils
 
@@ -110,27 +108,17 @@ fun SleepScreen(
         }
     }
 
-    val bottomBarSpace = LocalBottomBarSpace.current
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
-        modifier = modifier,
-        contentWindowInsets = WindowInsets(0),
+        modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        SleepTrackerLogoBadge(size = 34.dp)
-                        Text(
-                            text = "SleepTracker",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
-                },
+            PageHeader(
+                title = { Text("Sleep", fontWeight = FontWeight.Bold) },
+                subtitle = { Text("A little rest. A better tomorrow.") },
+                scrollBehavior = scrollBehavior,
                 actions = {
                     IconButton(onClick = onOpenSettings) {
                         Icon(Icons.Filled.Settings, contentDescription = "Settings")
@@ -141,7 +129,7 @@ fun SleepScreen(
         snackbarHost = {
             ExpressiveSnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = bottomBarSpace + 16.dp)
+                modifier = Modifier.padding(bottom = 16.dp)
             )
         }
     ) { padding ->
@@ -159,7 +147,7 @@ fun SleepScreen(
                     start = 16.dp,
                     end = 16.dp,
                     top = 8.dp,
-                    bottom = bottomBarSpace + 28.dp
+                    bottom = 28.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(3.dp)
             ) {
@@ -208,7 +196,7 @@ fun SleepScreen(
                                     icon = Icons.Filled.Flag,
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    shape = CookieBadgeShape,
+                                    shape = CircleShape,
                                     size = 46.dp
                                 )
                                 Column {
@@ -400,125 +388,96 @@ private fun SleepHero(
     onAddNote: () -> Unit,
 ) {
     val isTracking = phase is TrackingPhase.Tracking
-    val contentColor = MaterialTheme.colorScheme.onSurface
 
-    // Keep the primary sleep action directly on the page, above the shared tonal cards.
-    Box(modifier = Modifier.fillMaxWidth()) {
-        Icon(
-            imageVector = Icons.Filled.NightsStay,
-            contentDescription = null,
-            tint = contentColor.copy(alpha = 0.06f),
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .size(176.dp)
-                .offset(x = 34.dp, y = (-18).dp)
-                .rotate(-14f)
-        )
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 6.dp, vertical = 12.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                    ) {
-                        Text(
-                            text = when (phase) {
-                                is TrackingPhase.Tracking -> if (phase.session.isPaused) "Paused" else "Tracking Active"
-                                is TrackingPhase.Waiting -> "Starting Soon"
-                                else -> "Ready to Rest"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        text = greeting,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                ExpressiveIconBadge(
-                    icon = Icons.Filled.Bedtime,
-                    containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.16f),
-                    contentColor = MaterialTheme.colorScheme.primary,
-                    shape = CookieBadgeShape,
-                    size = 50.dp,
-                    iconSize = 24.dp
+                Text(
+                    text = when (phase) {
+                        is TrackingPhase.Tracking -> if (phase.session.isPaused) "Paused" else "Tracking active"
+                        is TrackingPhase.Waiting -> "Starting soon"
+                        else -> "Ready to rest"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                 )
             }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = greeting,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold
+            )
+        }
 
-            when (phase) {
-                is TrackingPhase.Waiting -> {
-                    WaitingCountdown(remainingMillis = phase.remainingMillis, onCancel = onCancelWaiting)
-                }
-                else -> {
-                    SleepOrb(
-                        isActive = isTracking,
-                        size = 204.dp,
-                        onClick = {
-                            if (isTracking) onEndRequest() else onStart()
-                        }
+        when (phase) {
+            is TrackingPhase.Waiting -> {
+                WaitingCountdown(remainingMillis = phase.remainingMillis, onCancel = onCancelWaiting)
+            }
+            else -> {
+                SleepOrb(
+                    isActive = isTracking,
+                    size = 204.dp,
+                    onClick = {
+                        if (isTracking) onEndRequest() else onStart()
+                    }
+                )
+                if (phase is TrackingPhase.Tracking) {
+                    Text(
+                        text = TimeUtils.formatDurationClock(phase.session.durationMillis),
+                        style = MaterialTheme.typography.displaySmall,
+                        fontWeight = FontWeight.Bold
                     )
-                    if (phase is TrackingPhase.Tracking) {
-                        Text(
-                            text = TimeUtils.formatDurationClock(phase.session.durationMillis),
-                            style = MaterialTheme.typography.displaySmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        val endSource = remember { MutableInteractionSource() }
+                        Button(
+                            onClick = onEndRequest,
+                            interactionSource = endSource,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.errorContainer,
+                                contentColor = MaterialTheme.colorScheme.onErrorContainer
+                            ),
+                            modifier = Modifier
+                                .weight(1f)
+                                .expressivePress(endSource)
                         ) {
-                            val endSource = remember { MutableInteractionSource() }
-                            Button(
-                                onClick = onEndRequest,
-                                interactionSource = endSource,
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = MaterialTheme.colorScheme.errorContainer,
-                                    contentColor = MaterialTheme.colorScheme.onErrorContainer
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .expressivePress(endSource)
-                            ) {
-                                Icon(Icons.Filled.StopCircle, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
-                                Text("End Sleep", fontWeight = FontWeight.Bold)
-                            }
+                            Icon(Icons.Filled.StopCircle, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                            Text("End Sleep", fontWeight = FontWeight.Bold)
+                        }
 
-                            val pauseSource = remember { MutableInteractionSource() }
-                            FilledTonalButton(
-                                onClick = { onPauseToggle(phase.session.isPaused) },
-                                interactionSource = pauseSource,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .expressivePress(pauseSource)
-                            ) {
-                                Icon(
-                                    if (phase.session.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 6.dp).size(18.dp)
-                                )
-                                Text(if (phase.session.isPaused) "Resume" else "Pause", fontWeight = FontWeight.SemiBold)
-                            }
+                        val pauseSource = remember { MutableInteractionSource() }
+                        FilledTonalButton(
+                            onClick = { onPauseToggle(phase.session.isPaused) },
+                            interactionSource = pauseSource,
+                            modifier = Modifier
+                                .weight(1f)
+                                .expressivePress(pauseSource)
+                        ) {
+                            Icon(
+                                if (phase.session.isPaused) Icons.Filled.PlayArrow else Icons.Filled.Pause,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 6.dp).size(18.dp)
+                            )
+                            Text(if (phase.session.isPaused) "Resume" else "Pause", fontWeight = FontWeight.SemiBold)
                         }
-                        FilledTonalButton(onClick = onAddNote, modifier = Modifier.fillMaxWidth()) {
-                            Icon(Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
-                            Text("Add Note")
-                        }
+                    }
+                    FilledTonalButton(onClick = onAddNote, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.EditNote, contentDescription = null, modifier = Modifier.padding(end = 6.dp).size(18.dp))
+                        Text("Add Note")
                     }
                 }
             }

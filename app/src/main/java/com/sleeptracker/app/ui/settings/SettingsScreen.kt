@@ -27,10 +27,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -63,15 +66,14 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LargeFlexibleTopAppBar
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHostState
@@ -113,9 +115,9 @@ import com.sleeptracker.app.data.model.ThemeMode
 import com.sleeptracker.app.ui.components.AppTextField
 import com.sleeptracker.app.ui.components.ExpressiveIconBadge
 import com.sleeptracker.app.ui.components.ExpressiveSnackbarHost
+import com.sleeptracker.app.ui.components.PageHeader
 import com.sleeptracker.app.ui.components.SleepTrackerLogoBadge
 import com.sleeptracker.app.ui.components.TimeFieldButton
-import com.sleeptracker.app.ui.navigation.LocalBottomBarSpace
 import com.sleeptracker.app.ui.theme.GoogleSansFlexAxes
 import com.sleeptracker.app.ui.theme.GroupedItemShapes
 import com.sleeptracker.app.ui.theme.SeedAmber
@@ -171,15 +173,14 @@ fun SettingsScreen(
         uri?.let { viewModel.importJson(context, it) }
     }
 
-    val bottomBarSpace = LocalBottomBarSpace.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
 
     Scaffold(
         modifier = modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = WindowInsets(0),
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom),
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            LargeFlexibleTopAppBar(
+            PageHeader(
                 title = { Text("Settings", fontWeight = FontWeight.Bold) },
                 subtitle = { Text("Personalize theme, sleep goal & tracking") },
                 navigationIcon = {
@@ -193,7 +194,7 @@ fun SettingsScreen(
         snackbarHost = {
             ExpressiveSnackbarHost(
                 hostState = snackbarHostState,
-                modifier = Modifier.padding(bottom = bottomBarSpace + 16.dp)
+                modifier = Modifier.padding(bottom = 16.dp)
             )
         }
     ) { padding ->
@@ -208,7 +209,7 @@ fun SettingsScreen(
                     start = 16.dp,
                     end = 16.dp,
                     top = 8.dp,
-                    bottom = bottomBarSpace + 32.dp
+                    bottom = 32.dp
                 ),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
                 modifier = Modifier
