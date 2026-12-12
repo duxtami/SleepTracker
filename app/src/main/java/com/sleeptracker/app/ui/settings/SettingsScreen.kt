@@ -106,6 +106,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.sleeptracker.app.BuildConfig
 import com.sleeptracker.app.data.datastore.START_DELAY_OPTIONS_MINUTES
 import com.sleeptracker.app.data.model.ColorStyle
 import com.sleeptracker.app.data.model.ThemeMode
@@ -645,7 +646,7 @@ fun SettingsScreen(
                                 color = MaterialTheme.colorScheme.tertiaryContainer
                             ) {
                                 Text(
-                                    text = "v1.0.0",
+                                    text = "v${BuildConfig.VERSION_NAME}",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onTertiaryContainer,
                                     fontWeight = FontWeight.Bold,
