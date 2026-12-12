@@ -73,7 +73,7 @@ fun InsightsScreen(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             LargeFlexibleTopAppBar(
-                title = { Text("Insights", fontWeight = FontWeight.Bold) },
+                title = { Text("Analysis", fontWeight = FontWeight.Bold) },
                 subtitle = { Text("Trends, rhythm & sleep consistency") },
                 actions = {
                     IconButton(onClick = onOpenSettings) {

@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -28,21 +27,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.sleeptracker.app.ui.theme.PillShape
 
-enum class NavTrailingAction {
-    SETTINGS,
-    ADD_ENTRY
-}
-
-/** Material expressive navigation with a shared tonal surface and contextual action. */
+/** Keep the same primary destinations available, including while Settings is open. */
 @Composable
 fun FloatingNavBar(
     destinations: List<Destination>,
     selected: Destination?,
     onSelect: (Destination) -> Unit,
-    trailingAction: NavTrailingAction,
-    onTrailingClick: () -> Unit,
-    isSettingsActive: Boolean,
-    onBack: () -> Unit,
+    onAddEntry: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -58,48 +49,27 @@ fun FloatingNavBar(
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             windowInsets = WindowInsets(0)
         ) {
-            if (isSettingsActive) {
+            destinations.forEach { destination ->
                 ShortNavigationBarItem(
-                    selected = false,
-                    onClick = onBack,
-                    icon = { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null) },
-                    label = { Text("Back") }
+                    selected = destination == selected,
+                    onClick = { onSelect(destination) },
+                    icon = { Icon(destination.selectedIcon, contentDescription = null) },
+                    label = {
+                        Text(destination.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
                 )
-                ShortNavigationBarItem(
-                    selected = true,
-                    onClick = {},
-                    icon = { Icon(Destination.SETTINGS.selectedIcon, contentDescription = null) },
-                    label = { Text("Settings") }
-                )
-            } else {
-                destinations.forEach { destination ->
-                    ShortNavigationBarItem(
-                        selected = destination == selected,
-                        onClick = { onSelect(destination) },
-                        icon = { Icon(destination.selectedIcon, contentDescription = null) },
-                        label = {
-                            Text(destination.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    )
-                }
             }
         }
 
-        if (!isSettingsActive) {
+        if (onAddEntry != null) {
             FilledTonalIconButton(
-                onClick = onTrailingClick,
+                onClick = onAddEntry,
                 shapes = IconButtonDefaults.shapes(),
                 modifier = Modifier.size(56.dp)
             ) {
                 Icon(
-                    imageVector = when (trailingAction) {
-                        NavTrailingAction.SETTINGS -> Destination.SETTINGS.selectedIcon
-                        NavTrailingAction.ADD_ENTRY -> Icons.Filled.Add
-                    },
-                    contentDescription = when (trailingAction) {
-                        NavTrailingAction.SETTINGS -> "Settings"
-                        NavTrailingAction.ADD_ENTRY -> "Add sleep entry"
-                    },
+                    imageVector = Icons.Filled.Add,
+                    contentDescription = "Add sleep entry",
                     modifier = Modifier.size(26.dp)
                 )
             }

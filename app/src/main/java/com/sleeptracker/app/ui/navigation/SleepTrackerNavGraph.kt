@@ -69,12 +69,6 @@ fun SleepTrackerNavGraph(container: AppContainer) {
 
     val mainDestinations = remember { listOf(Destination.SLEEP, Destination.TIMELINE, Destination.INSIGHTS) }
     val mainSelected = if (currentDestination in mainDestinations) currentDestination else null
-    val trailingAction = if (currentDestination == Destination.TIMELINE) {
-        NavTrailingAction.ADD_ENTRY
-    } else {
-        NavTrailingAction.SETTINGS
-    }
-
     var timelineAddTrigger by remember { mutableStateOf(0) }
 
     val density = LocalDensity.current
@@ -97,19 +91,6 @@ fun SleepTrackerNavGraph(container: AppContainer) {
                         label = { Text(dest.label) }
                     )
                 }
-                Spacer(Modifier.weight(1f))
-                NavigationRailItem(
-                    selected = currentDestination == Destination.SETTINGS,
-                    onClick = openSettings,
-                    icon = {
-                        Icon(
-                            if (currentDestination == Destination.SETTINGS) Destination.SETTINGS.selectedIcon else Destination.SETTINGS.unselectedIcon,
-                            contentDescription = Destination.SETTINGS.label
-                        )
-                    },
-                    label = { Text(Destination.SETTINGS.label) }
-                )
-                Spacer(Modifier.size(12.dp))
             }
         }
 
@@ -181,15 +162,9 @@ fun SleepTrackerNavGraph(container: AppContainer) {
                     destinations = mainDestinations,
                     selected = mainSelected,
                     onSelect = { destination -> navController.navigateTopLevel(destination.route) },
-                    trailingAction = trailingAction,
-                    onTrailingClick = {
-                        when (trailingAction) {
-                            NavTrailingAction.ADD_ENTRY -> timelineAddTrigger++
-                            NavTrailingAction.SETTINGS -> openSettings()
-                        }
-                    },
-                    isSettingsActive = currentDestination == Destination.SETTINGS,
-                    onBack = { navController.popBackStack() },
+                    onAddEntry = if (currentDestination == Destination.TIMELINE) {
+                        { timelineAddTrigger++ }
+                    } else null,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .onGloballyPositioned { coordinates ->

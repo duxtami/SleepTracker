@@ -15,6 +15,6 @@ enum class Destination(
 ) {
     SLEEP("sleep", "Sleep", Icons.Filled.Bedtime, Icons.Filled.Bedtime),
     TIMELINE("timeline", "Timeline", Icons.Filled.CalendarMonth, Icons.Filled.CalendarMonth),
-    INSIGHTS("insights", "Insights", Icons.Filled.Insights, Icons.Filled.Insights),
+    INSIGHTS("insights", "Analysis", Icons.Filled.Insights, Icons.Filled.Insights),
     SETTINGS("settings", "Settings", Icons.Filled.Settings, Icons.Filled.Settings)
 }
