@@ -72,10 +72,18 @@ def tap(node):
     time.sleep(0.6)
 
 
-def launch():
+def launch(output, name):
     adb("shell", "am", "force-stop", PACKAGE)
     adb("shell", "am", "start", "-W", "-n", ACTIVITY)
-    time.sleep(2)
+    for _ in range(12):
+        screen = capture(output, name)
+        if screen.contains("Tap to sleep"):
+            return screen
+        if screen.contains("Pixel Launcher isn't responding"):
+            tap(screen.action("Close app"))
+            adb("shell", "am", "start", "-W", "-n", ACTIVITY)
+        time.sleep(2)
+    raise AssertionError(f"Home screen did not become ready; inspect {name}.png")
 
 
 def check_tabs(screen, analysis, width, height, rail=False):
@@ -110,9 +118,7 @@ def exercise(output, name, width, height, density, font_scale, rail=False):
     adb("shell", "wm", "size", f"{width}x{height}")
     adb("shell", "wm", "density", str(density))
     adb("shell", "settings", "put", "system", "font_scale", str(font_scale))
-    launch()
-    screen = capture(output, f"{name}-sleep")
-    assert screen.contains("Tap to sleep"), "Home screen did not load"
+    screen = launch(output, f"{name}-sleep")
     rectangles = check_tabs(screen, "Analysis", width, height, rail)
     check_no_settings_tab(screen, rectangles, rail)
 
@@ -162,13 +168,12 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     report = {}
     try:
+        time.sleep(15)
         adb("shell", "wm", "size", "1080x2400")
         adb("shell", "wm", "density", "420")
         adb("shell", "settings", "put", "system", "font_scale", "1.0")
         adb("install", "-r", args.baseline_apk)
-        launch()
-        screen = capture(args.output, "baseline-sleep")
-        assert screen.contains("Tap to sleep"), "Baseline home screen did not load"
+        screen = launch(args.output, "baseline-sleep")
         check_tabs(screen, "Insights", 1080, 2400)
         tap(min(screen.actions("Settings"), key=lambda node: bounds(node)[1]))
         screen = capture(args.output, "baseline-settings")
