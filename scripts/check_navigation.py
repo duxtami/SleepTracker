@@ -174,17 +174,22 @@ def main():
         adb("shell", "settings", "put", "system", "font_scale", "1.0")
         adb("install", "-r", args.baseline_apk)
         screen = launch(args.output, "baseline-sleep")
-        check_tabs(screen, "Insights", 1080, 2400)
+        regressions = {}
+        try:
+            check_tabs(screen, "Insights", 1080, 2400)
+        except AssertionError as error:
+            regressions["home"] = str(error)
+            print(f"REPRODUCED v1.1.2 home: {error}", flush=True)
         tap(min(screen.actions("Settings"), key=lambda node: bounds(node)[1]))
         screen = capture(args.output, "baseline-settings")
         assert screen.contains("Personalize theme, sleep goal & tracking"), "Baseline Settings did not open"
         try:
             check_tabs(screen, "Insights", 1080, 2400)
         except AssertionError as error:
-            report["baseline_regression"] = str(error)
-            print(f"REPRODUCED v1.1.2: {error}", flush=True)
-        else:
-            raise AssertionError("Baseline did not reproduce missing tabs in Settings")
+            regressions["settings"] = str(error)
+            print(f"REPRODUCED v1.1.2 Settings: {error}", flush=True)
+        assert regressions, "Baseline did not reproduce missing navigation tabs"
+        report["baseline_regression"] = regressions
 
         adb("install", "-r", args.apk)
         configurations = [

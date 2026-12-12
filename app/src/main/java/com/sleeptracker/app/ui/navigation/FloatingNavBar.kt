@@ -45,7 +45,10 @@ fun FloatingNavBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         ShortNavigationBar(
-            modifier = Modifier.weight(1f).clip(PillShape),
+            // Let the bar divide its maximum width among the items. An exact minimum
+            // width from weight(fill = true) makes Material 3 1.5 size EVERY item
+            // to the entire bar, clipping Timeline and Analysis after Sleep.
+            modifier = Modifier.weight(1f, fill = false).clip(PillShape),
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             windowInsets = WindowInsets(0)
         ) {
