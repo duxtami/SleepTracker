@@ -35,7 +35,13 @@ class Screen:
             if label not in (node.get("text"), node.get("content-desc")):
                 continue
             action = node
-            while action is not None and action.get("clickable") != "true":
+            # Compose exposes the active tab as selected instead of clickable.
+            # Other tabs must still expose a click action before we can tap them.
+            while (
+                action is not None
+                and action.get("clickable") != "true"
+                and action.get("selected") != "true"
+            ):
                 action = self.parents.get(action)
             if action is not None:
                 rect = bounds(action)
@@ -46,7 +52,7 @@ class Screen:
     def action(self, label):
         matches = self.actions(label)
         assert len(matches) == 1, (
-            f"Expected one visible, clickable {label!r}, got {len(matches)}. "
+            f"Expected one visible, clickable or selected {label!r}, got {len(matches)}. "
             f"Visible text: {[n.get('text') for n in self.root.iter('node') if n.get('text')]}"
         )
         return matches[0]
